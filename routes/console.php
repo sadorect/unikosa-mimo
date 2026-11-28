@@ -11,7 +11,9 @@ use Illuminate\Support\Facades\Schedule;
 
 Schedule::job(new SendBirthdayReminders)->dailyAt('08:00')->name('birthday-reminders');
 Schedule::job(new SendEventDigest)->daily()->at('07:00')->name('event-digest');
-Schedule::job(new SendDuesReminders)->monthlyOn(1, '09:00')->name('dues-reminders');
+// PAUSED 2026-11-29 at the owner's request: no dues reminders (email or in-app)
+// go out while this is commented out. Uncomment to resume.
+// Schedule::job(new SendDuesReminders)->monthlyOn(1, '09:00')->name('dues-reminders');
 Schedule::job(new SendBlogDigest)->weekly()->mondays()->at('08:00')->name('blog-digest');
 // Reminders first, then the lifecycle pass: a borrower should never receive
 // "due in 1 day" and "you are overdue" from the same morning.
