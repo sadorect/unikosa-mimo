@@ -51,6 +51,14 @@ class User extends Authenticatable implements FilamentUser
         'profession', 'bio', 'skills', 'social_links', 'avatar',
     ];
 
+    /** Set and chapter decide what a member can read, so only an admin moves them once approved. */
+    public const MEMBERSHIP_FIELDS = ['graduating_set_id', 'chapter_id'];
+
+    public function membershipLocked(): bool
+    {
+        return $this->status === 'approved';
+    }
+
     public function ownProfile(): array
     {
         return $this->only(self::OWN_PROFILE_FIELDS);

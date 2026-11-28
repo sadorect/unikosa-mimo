@@ -4,9 +4,11 @@ namespace App\Http\Controllers;
 
 use App\Models\Chapter;
 use App\Models\Set;
+use App\Models\User;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 
 class ProfileController extends Controller
@@ -18,6 +20,7 @@ class ProfileController extends Controller
 
         return Inertia::render('Profile/Edit', [
             'user' => $user->ownProfile(),
+            'membershipLocked' => $user->membershipLocked(),
             'sets' => Set::orderBy('year', 'desc')->get(['id', 'name']),
             'chapters' => Chapter::orderBy('name')->get(['id', 'name']),
             'privacy' => $privacy->only([
@@ -51,6 +54,20 @@ class ProfileController extends Controller
             'social_links.*' => ['nullable', 'string', 'url', 'max:255'],
             'avatar' => ['nullable', 'image', 'max:2048'],
         ]);
+
+        // Checked here, not just disabled on the page. An approved account may
+        // send its current values back; anything else is refused, blanks too.
+        if ($user->membershipLocked()) {
+            foreach (User::MEMBERSHIP_FIELDS as $field) {
+                if (array_key_exists($field, $validated) && (string) $validated[$field] !== (string) $user->{$field}) {
+                    throw ValidationException::withMessages([
+                        $field => 'Only an administrator can change this after your account is approved.',
+                    ]);
+                }
+
+                unset($validated[$field]);
+            }
+        }
 
         if ($request->hasFile('avatar')) {
             $disk = config('filesystems.media_disk');

@@ -1,9 +1,15 @@
 <script setup>
 import AuthLayout from '@/Layouts/AuthLayout.vue';
-import { Head, useForm } from '@inertiajs/vue3';
+import { Head, Link, useForm } from '@inertiajs/vue3';
 import { ref } from 'vue';
 
-const props = defineProps({ user: Object, sets: Array, chapters: Array, privacy: Object });
+const props = defineProps({
+    user: Object,
+    sets: Array,
+    chapters: Array,
+    privacy: Object,
+    membershipLocked: { type: Boolean, default: false },
+});
 
 // date-cast fields arrive as ISO datetimes; <input type=date> needs YYYY-MM-DD.
 const dateOnly = (v) => (v ? String(v).slice(0, 10) : '');
@@ -139,17 +145,29 @@ const labelClass = 'block text-sm font-medium text-gray-700 dark:text-gray-300 m
                             </div>
                             <div>
                                 <label :class="labelClass">Graduating Set</label>
-                                <select v-model="profileForm.graduating_set_id" :class="inputClass">
+                                <select v-model="profileForm.graduating_set_id" :disabled="membershipLocked"
+                                    :class="[inputClass, { 'opacity-60 cursor-not-allowed': membershipLocked }]">
                                     <option value="">Not set</option>
                                     <option v-for="set in sets" :key="set.id" :value="set.id">{{ set.name }}</option>
                                 </select>
+                                <p v-if="profileForm.errors.graduating_set_id" class="mt-1 text-xs text-red-500">{{ profileForm.errors.graduating_set_id }}</p>
+                                <p v-else-if="membershipLocked" class="mt-1 text-xs text-gray-400">
+                                    Locked after approval.
+                                    <Link :href="route('legal.contact')" class="underline">Contact an administrator</Link> to change it.
+                                </p>
                             </div>
                             <div>
                                 <label :class="labelClass">Chapter</label>
-                                <select v-model="profileForm.chapter_id" :class="inputClass">
+                                <select v-model="profileForm.chapter_id" :disabled="membershipLocked"
+                                    :class="[inputClass, { 'opacity-60 cursor-not-allowed': membershipLocked }]">
                                     <option value="">Not set</option>
                                     <option v-for="chapter in chapters" :key="chapter.id" :value="chapter.id">{{ chapter.name }}</option>
                                 </select>
+                                <p v-if="profileForm.errors.chapter_id" class="mt-1 text-xs text-red-500">{{ profileForm.errors.chapter_id }}</p>
+                                <p v-else-if="membershipLocked" class="mt-1 text-xs text-gray-400">
+                                    Locked after approval.
+                                    <Link :href="route('legal.contact')" class="underline">Contact an administrator</Link> to change it.
+                                </p>
                             </div>
                             <div>
                                 <label :class="labelClass">Country</label>
