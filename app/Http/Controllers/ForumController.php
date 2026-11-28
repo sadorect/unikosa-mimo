@@ -8,24 +8,28 @@ use App\Models\ForumReply;
 use App\Support\Celebrations;
 use Illuminate\Http\Request;
 use Illuminate\Support\Str;
+use Illuminate\Validation\Rule;
 use Inertia\Inertia;
 
 class ForumController extends Controller
 {
-    public function index()
+    public function index(Request $request)
     {
         return Inertia::render('Forum/Index', [
             'posts' => ForumPost::with(['author', 'group'])
-                ->where('status', 'approved')
+                ->listedFor($request->user())
                 ->latest()
                 ->paginate(20),
-            'groups' => ForumGroup::whereNull('deleted_at')->get(),
+            'groups' => ForumGroup::visibleTo($request->user())->get(),
             'celebrations' => Celebrations::upcoming(14),
         ]);
     }
 
-    public function show(ForumPost $post)
+    public function show(Request $request, ForumPost $post)
     {
+        // 404 rather than 403: a refusal would confirm the post exists.
+        abort_unless($post->isVisibleTo($request->user()), 404);
+
         $post->load(['author', 'group', 'replies.author'])->loadCount('replies');
         $this->countView($post);
 
@@ -48,17 +52,17 @@ class ForumController extends Controller
         }
     }
 
-    public function create()
+    public function create(Request $request)
     {
         return Inertia::render('Forum/Create', [
-            'groups' => ForumGroup::whereNull('deleted_at')->get(),
+            'groups' => ForumGroup::visibleTo($request->user())->get(),
         ]);
     }
 
     public function store(Request $request)
     {
         $validated = $request->validate([
-            'forum_group_id' => 'required|exists:forum_groups,id',
+            'forum_group_id' => ['required', Rule::in(ForumGroup::visibleTo($request->user())->pluck('id'))],
             'title' => 'required|string|max:255',
             'body' => 'required|string',
         ]);
@@ -73,6 +77,8 @@ class ForumController extends Controller
 
     public function storeReply(Request $request, ForumPost $post)
     {
+        abort_unless($post->isVisibleTo($request->user()), 404);
+
         $validated = $request->validate([
             'body' => 'required|string',
         ]);
@@ -84,8 +90,10 @@ class ForumController extends Controller
         return back()->with('success', 'Reply posted.');
     }
 
-    public function group(ForumGroup $group)
+    public function group(Request $request, ForumGroup $group)
     {
+        abort_unless($group->isVisibleTo($request->user()), 404);
+
         return Inertia::render('Forum/Group', [
             'group' => $group,
             'posts' => ForumPost::with(['author'])

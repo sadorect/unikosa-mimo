@@ -19,8 +19,10 @@ class JobController extends ApiController
         return response()->json($query->paginate(20));
     }
 
-    public function show(AlumniJob $job): JsonResponse
+    public function show(Request $request, AlumniJob $job): JsonResponse
     {
+        abort_unless($job->isVisibleTo($request->user()), 404);
+
         $job->load('author:id,name');
         return response()->json($job);
     }

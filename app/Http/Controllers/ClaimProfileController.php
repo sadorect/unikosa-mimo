@@ -6,11 +6,17 @@ use App\Models\User;
 use App\Models\Set;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Str;
 use Inertia\Inertia;
 
 class ClaimProfileController extends Controller
 {
+    /** Wrong guesses allowed against one code, and codes one profile can be sent per hour. */
+    private const MAX_CODE_ATTEMPTS = 5;
+
+    private const MAX_CODES_PER_HOUR = 5;
+
     public function show()
     {
         return Inertia::render('Auth/ClaimProfile', [
@@ -28,13 +34,18 @@ class ClaimProfileController extends Controller
         // Note: use input('query'), not $request->query (the reserved InputBag).
         $term = $request->input('query');
 
-        $like = '%' . strtolower($term) . '%';
+        $term = mb_strtolower(trim($term));
+        // Typed % and _ are ordinary characters, or "%%" would list everyone.
+        // "!" as the escape: PHP 8.3's PDO can misread a quoted backslash.
+        $name = '%'.str_replace(['!', '%', '_'], ['!!', '!%', '!_'], $term).'%';
 
         $query = User::where('imported', true)
             ->where('account_claimed', false)
-            ->where(function ($q) use ($like) {
-                $q->whereRaw('LOWER(email) LIKE ?', [$like])
-                  ->orWhereRaw('LOWER(name) LIKE ?', [$like]);
+            // An email has to be typed in full. Matching part of one would let
+            // a stranger rebuild a masked address a character at a time.
+            ->where(function ($q) use ($term, $name) {
+                $q->whereRaw('LOWER(email) = ?', [$term])
+                    ->orWhereRaw("LOWER(name) LIKE ? ESCAPE '!'", [$name]);
             });
 
         if ($request->set_id) {
@@ -45,10 +56,24 @@ class ClaimProfileController extends Controller
             ->with('graduatingSet:id,name')
             ->limit(10)
             ->get()
-            // Shown so people can recognise their own imported record.
-            ->each->makeVisible('email');
+            // Enough to recognise your own record, not enough to write to anyone.
+            ->map(fn (User $user) => [
+                'id' => $user->id,
+                'name' => $user->name,
+                'email' => $this->maskEmail($user->email),
+                'graduating_set' => $user->graduatingSet?->only('id', 'name'),
+            ]);
 
         return response()->json(['results' => $results]);
+    }
+
+    /** Fixed width, so the mask does not give away how long the name is. */
+    private function maskEmail(string $email): string
+    {
+        $local = Str::beforeLast($email, '@');
+        $first = mb_strlen($local) > 1 ? mb_substr($local, 0, 1) : '';
+
+        return $first.'•••@'.Str::afterLast($email, '@');
     }
 
     public function sendOtp(Request $request)
@@ -61,6 +86,15 @@ class ClaimProfileController extends Controller
             ->where('imported', true)
             ->where('account_claimed', false)
             ->firstOrFail();
+
+        $sends = 'claim-code:'.$user->id;
+
+        if (RateLimiter::tooManyAttempts($sends, self::MAX_CODES_PER_HOUR)) {
+            return response()->json(['message' => 'Too many codes requested. Please try again in an hour.'], 429);
+        }
+
+        RateLimiter::hit($sends, 3600);
+        RateLimiter::clear('claim-guess:'.$user->id);
 
         $otp = str_pad((string) random_int(0, 999999), 6, '0', STR_PAD_LEFT);
         // Store as "claim_{otp}_{unix_timestamp}" so we can enforce a 15-minute expiry.
@@ -91,7 +125,15 @@ class ClaimProfileController extends Controller
         $tokenOtp  = $parts[1] ?? null;
         $createdAt = isset($parts[2]) ? (int) $parts[2] : 0;
 
-        if ($tokenOtp !== $request->otp) {
+        if (($parts[0] ?? null) !== 'claim' || ! hash_equals((string) $tokenOtp, (string) $request->otp)) {
+            // The route throttle is per address; this one follows the profile.
+            $guesses = 'claim-guess:'.$user->id;
+            RateLimiter::hit($guesses, 3600);
+
+            if (($parts[0] ?? null) === 'claim' && RateLimiter::attempts($guesses) >= self::MAX_CODE_ATTEMPTS) {
+                $user->forceFill(['remember_token' => null])->save();
+            }
+
             return response()->json(['message' => 'Invalid OTP.'], 422);
         }
 

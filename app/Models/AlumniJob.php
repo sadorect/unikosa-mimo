@@ -26,6 +26,14 @@ class AlumniJob extends Model
         'application_url', 'contact_email', 'status',
     ];
 
+    /** Approved listings are for everyone; the rest for their poster and job admins. */
+    public function isVisibleTo(User $user): bool
+    {
+        return $this->status === 'approved'
+            || $this->user_id === $user->id
+            || $user->can('manage jobs');
+    }
+
     protected $casts = [
         'is_remote' => 'boolean',
         'salary_min' => 'integer',

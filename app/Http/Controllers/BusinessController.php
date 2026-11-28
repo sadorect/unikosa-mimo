@@ -43,6 +43,13 @@ class BusinessController extends Controller
 
     public function show(BusinessListing $business)
     {
+        abort_unless(
+            $business->status === 'approved'
+                || $business->user_id === auth()->id()
+                || auth()->user()->can('manage business listings'),
+            404
+        );
+
         $business->load('owner');
 
         $seen = session()->get('viewed_businesses', []);

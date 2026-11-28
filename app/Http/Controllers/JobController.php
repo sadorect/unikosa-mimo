@@ -35,6 +35,8 @@ class JobController extends Controller
 
     public function show(AlumniJob $job)
     {
+        abort_unless($job->isVisibleTo(auth()->user()), 404);
+
         $job->load('author');
 
         $seen = session()->get('viewed_jobs', []);
@@ -87,6 +89,8 @@ class JobController extends Controller
 
     public function apply(Request $request, AlumniJob $job)
     {
+        abort_unless($job->status === 'approved', 404);
+
         $request->validate([
             'cover_letter' => 'nullable|string',
             'cv' => 'nullable|file|mimes:pdf,doc,docx|max:5120',

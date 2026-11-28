@@ -14,12 +14,14 @@ class DashboardController extends Controller
     public function index(): \Inertia\Response
     {
         $upcomingEvents = Event::with('chapter')
+            ->where('status', 'approved')
             ->where('start_at', '>=', now())
             ->orderBy('start_at')
             ->limit(5)
             ->get(['id', 'title', 'start_at', 'location', 'is_virtual', 'chapter_id']);
 
         $recentPosts = ForumPost::with('author:id,name')
+            ->listedFor(auth()->user())
             ->withCount('replies')
             ->latest()
             ->limit(5)

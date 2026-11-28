@@ -43,7 +43,7 @@ class SearchController extends Controller
             ->get()
             ->map(fn ($p) => ['type' => 'blog', 'id' => $p->id, 'title' => $p->title, 'subtitle' => 'Blog Post', 'url' => "/blog/{$p->slug}"]);
 
-        $forumPosts = \App\Models\ForumPost::where('status', 'approved')
+        $forumPosts = \App\Models\ForumPost::listedFor($request->user())
             ->whereNull('deleted_at')
             ->whereRaw("search_vector @@ {$tsQuery}", [$query])
             ->selectRaw("id, title, ts_rank(search_vector, {$tsQuery}) AS rank", [$query])
@@ -52,7 +52,7 @@ class SearchController extends Controller
             ->get()
             ->map(fn ($p) => ['type' => 'forum', 'id' => $p->id, 'title' => $p->title, 'subtitle' => 'Forum Post', 'url' => "/forum/{$p->id}"]);
 
-        $events = \App\Models\Event::whereNull('deleted_at')
+        $events = \App\Models\Event::where('status', 'approved')
             ->where('title', 'ilike', "%{$query}%")
             ->where('start_at', '>=', now()->subDays(7))
             ->select('id', 'title', 'start_at')

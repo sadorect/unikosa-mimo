@@ -37,7 +37,7 @@ class ProfileClaimingTest extends TestCase
 
         $this->postJson('/api/v1/claim-profile/search', ['query' => 'imported@example.com'])
             ->assertOk()
-            ->assertJsonPath('results.0.email', 'imported@example.com');
+            ->assertJsonPath('results.0.email', 'i•••@example.com');
     }
 
     public function test_send_otp_emails_the_member(): void

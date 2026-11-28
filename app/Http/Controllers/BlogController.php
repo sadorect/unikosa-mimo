@@ -29,6 +29,13 @@ class BlogController extends Controller
 
     public function show(BlogPost $post)
     {
+        $viewer = auth()->user();
+        abort_unless(
+            $post->status === 'published'
+                || ($viewer && ($post->user_id === $viewer->id || $viewer->canAny(['manage blog', 'moderate content']))),
+            404
+        );
+
         $post->load(['author:id,name,avatar', 'categories']);
 
         $seen = session()->get('viewed_blog_posts', []);
@@ -37,12 +44,13 @@ class BlogController extends Controller
             session()->put('viewed_blog_posts', [...$seen, $post->id]);
         }
 
-        $prev = BlogPost::where('status', 'published')
+        // An unpublished preview has no date, so it has no neighbours.
+        $prev = $post->published_at === null ? null : BlogPost::where('status', 'published')
             ->where('published_at', '<', $post->published_at)
             ->orderByDesc('published_at')
             ->first(['id', 'title', 'slug']);
 
-        $next = BlogPost::where('status', 'published')
+        $next = $post->published_at === null ? null : BlogPost::where('status', 'published')
             ->where('published_at', '>', $post->published_at)
             ->orderBy('published_at')
             ->first(['id', 'title', 'slug']);

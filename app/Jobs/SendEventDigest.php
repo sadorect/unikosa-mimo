@@ -20,7 +20,8 @@ class SendEventDigest implements ShouldQueue
 
     public function handle(): void
     {
-        $upcomingEvents = Event::where('start_at', '>=', now())
+        $upcomingEvents = Event::where('status', 'approved')
+            ->where('start_at', '>=', now())
             ->where('start_at', '<=', now()->addWeek())
             ->with('chapter')
             ->get();
