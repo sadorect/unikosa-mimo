@@ -13,7 +13,7 @@ class DirectoryController extends Controller
     public function index(Request $request)
     {
         $query = User::where('status', 'approved')
-            ->with(['graduatingSet', 'chapter'])
+            ->with(['graduatingSet', 'chapter', 'profilePrivacy'])
             ->whereNull('deleted_at');
 
         if ($search = $request->input('search')) {
@@ -42,6 +42,8 @@ class DirectoryController extends Controller
         $members = $search
             ? $query->orderByRaw("ts_rank(search_vector, websearch_to_tsquery('english', ?)) DESC", [$search])->paginate(20)->withQueryString()
             : $query->latest()->paginate(20)->withQueryString();
+
+        $members->through(fn (User $member) => $member->publicProfile());
 
         return Inertia::render('Directory/Index', [
             'members' => $members,

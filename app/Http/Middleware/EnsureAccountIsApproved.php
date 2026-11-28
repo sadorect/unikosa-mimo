@@ -15,6 +15,8 @@ class EnsureAccountIsApproved
         $user = $request->user();
 
         if ($user && $user->status !== 'approved' && ! $user->hasRole($this->staffRoles)) {
+            abort_if($request->is('api/*'), 403, 'Your account has not been approved yet.');
+
             return redirect()->route('account.pending');
         }
 

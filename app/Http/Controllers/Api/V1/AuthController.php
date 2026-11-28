@@ -72,7 +72,7 @@ class AuthController extends ApiController
 
     public function profile(Request $request): JsonResponse
     {
-        return response()->json($request->user()->load(['graduatingSet', 'chapter']));
+        return response()->json($this->ownProfile($request->user()));
     }
 
     public function updateProfile(Request $request): JsonResponse
@@ -87,6 +87,15 @@ class AuthController extends ApiController
 
         $request->user()->update($validated);
 
-        return response()->json(['message' => 'Profile updated.', 'user' => $request->user()]);
+        return response()->json(['message' => 'Profile updated.', 'user' => $this->ownProfile($request->user())]);
+    }
+
+    private function ownProfile(User $user): array
+    {
+        return $user->ownProfile() + [
+            'status' => $user->status,
+            'graduating_set' => $user->graduatingSet,
+            'chapter' => $user->chapter,
+        ];
     }
 }

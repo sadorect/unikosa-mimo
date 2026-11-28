@@ -24,8 +24,9 @@ class SetController extends Controller
 
         $members = $set->members()
             ->where('status', 'approved')
-            ->select('id', 'name', 'profession', 'city', 'country', 'avatar')
-            ->paginate(20);
+            ->with(['graduatingSet', 'chapter', 'profilePrivacy'])
+            ->paginate(20)
+            ->through(fn ($member) => $member->publicProfile());
 
         return Inertia::render('Sets/Show', [
             'set' => $set,

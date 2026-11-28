@@ -17,11 +17,7 @@ class ProfileController extends Controller
         $privacy = $user->profilePrivacy ?? $user->profilePrivacy()->create([]);
 
         return Inertia::render('Profile/Edit', [
-            'user' => $user->only([
-                'id', 'name', 'email', 'phone', 'date_of_birth', 'wedding_anniversary', 'gender',
-                'graduating_set_id', 'chapter_id', 'country', 'city',
-                'profession', 'bio', 'skills', 'social_links', 'avatar',
-            ]),
+            'user' => $user->ownProfile(),
             'sets' => Set::orderBy('year', 'desc')->get(['id', 'name']),
             'chapters' => Chapter::orderBy('name')->get(['id', 'name']),
             'privacy' => $privacy->only([

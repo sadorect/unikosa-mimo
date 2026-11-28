@@ -17,6 +17,18 @@ class ProfilePrivacy extends Model
         'notify_email_messages',
     ];
 
+    /** Mirrors the column defaults, for members who have no row yet. */
+    protected $attributes = [
+        'show_email' => false,
+        'show_phone' => false,
+        'show_dob' => false,
+        'show_profession' => true,
+        'show_skills' => true,
+        'show_social_links' => true,
+        'show_location' => true,
+        'notify_email_messages' => true,
+    ];
+
     protected $casts = [
         'show_email' => 'boolean',
         'show_phone' => 'boolean',

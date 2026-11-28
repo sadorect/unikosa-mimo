@@ -74,7 +74,13 @@ class LoanGuarantorService
             ->when($search, fn ($query) => $query->whereRaw('lower(name) like ?', ['%'.mb_strtolower($search).'%']))
             ->orderBy('name')
             ->limit($limit)
-            ->get(['id', 'name', 'profession']);
+            ->with('profilePrivacy')
+            ->get(['id', 'name', 'profession'])
+            ->map(fn (User $member) => [
+                'id' => $member->id,
+                'name' => $member->name,
+                'profession' => ($member->profilePrivacy?->show_profession ?? true) ? $member->profession : null,
+            ]);
     }
 
     public function invite(Loan $loan, User $candidate, User $invitedBy): LoanGuarantor

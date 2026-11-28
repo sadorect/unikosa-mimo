@@ -11,26 +11,10 @@ class MemberController extends Controller
     {
         abort_unless($user->status === 'approved', 404);
 
-        $user->load(['graduatingSet', 'chapter']);
-        $privacy = $user->profilePrivacy ?? $user->profilePrivacy()->create([]);
+        $user->load(['graduatingSet', 'chapter', 'profilePrivacy']);
 
         return Inertia::render('Members/Show', [
-            'member' => [
-                'id' => $user->id,
-                'name' => $user->name,
-                'avatar' => $user->avatar,
-                'graduating_set' => $user->graduatingSet,
-                'chapter' => $user->chapter,
-                'email' => $privacy->show_email ? $user->email : null,
-                'phone' => $privacy->show_phone ? $user->phone : null,
-                'date_of_birth' => $privacy->show_dob ? $user->date_of_birth : null,
-                'profession' => $privacy->show_profession ? $user->profession : null,
-                'bio' => $privacy->show_profession ? $user->bio : null,
-                'skills' => $privacy->show_skills ? $user->skills : null,
-                'social_links' => $privacy->show_social_links ? $user->social_links : null,
-                'country' => $privacy->show_location ? $user->country : null,
-                'city' => $privacy->show_location ? $user->city : null,
-            ],
+            'member' => $user->publicProfile(detailed: true),
             'relatedMembers' => $this->relatedMembers($user),
         ]);
     }
@@ -57,10 +41,11 @@ class MemberController extends Controller
                     $query->orWhere('chapter_id', $user->chapter_id);
                 }
             })
-            ->with(['graduatingSet', 'chapter'])
+            ->with(['graduatingSet', 'chapter', 'profilePrivacy'])
             ->inRandomOrder()
             ->limit(10)
-            ->get(['id', 'name', 'avatar', 'profession', 'account_claimed', 'graduating_set_id', 'chapter_id', 'city', 'country'])
-            ->toArray();
+            ->get()
+            ->map(fn (User $member) => $member->publicProfile())
+            ->all();
     }
 }

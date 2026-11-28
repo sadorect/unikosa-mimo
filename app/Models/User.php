@@ -31,7 +31,71 @@ class User extends Authenticatable implements FilamentUser
 
     protected $hidden = [
         'password', 'remember_token',
+        'two_factor_secret', 'two_factor_recovery_codes', 'two_factor_confirmed_at',
     ];
+
+    /**
+     * Everything a User turns into when it is serialised, whether as itself or
+     * as somebody's author, owner or uploader. Default deny: a new column stays
+     * private until someone shares it on purpose, through publicProfile() or
+     * ownProfile().
+     */
+    protected $visible = [
+        'id', 'name', 'avatar', 'account_claimed', 'graduatingSet', 'chapter',
+    ];
+
+    /** The fields a member may see and change about themselves. */
+    public const OWN_PROFILE_FIELDS = [
+        'id', 'name', 'email', 'phone', 'date_of_birth', 'wedding_anniversary', 'gender',
+        'graduating_set_id', 'chapter_id', 'country', 'city',
+        'profession', 'bio', 'skills', 'social_links', 'avatar',
+    ];
+
+    public function ownProfile(): array
+    {
+        return $this->only(self::OWN_PROFILE_FIELDS);
+    }
+
+    /**
+     * This member as other members may see them, honouring their privacy
+     * switches. The one place those switches are applied to a profile: web and
+     * API both come here. Lists get the card; a single profile page adds the
+     * contact details.
+     *
+     * Eager load profilePrivacy, graduatingSet and chapter when mapping a list.
+     */
+    public function publicProfile(bool $detailed = false): array
+    {
+        // A member who never opened the settings gets the defaults, without a
+        // row being written just because somebody looked at them.
+        $privacy = $this->profilePrivacy ?? new ProfilePrivacy;
+        $shared = fn (string $switch, string $field) => $privacy->{$switch} ? $this->{$field} : null;
+
+        $profile = [
+            'id' => $this->id,
+            'name' => $this->name,
+            'avatar' => $this->avatar,
+            'account_claimed' => $this->account_claimed,
+            'graduating_set' => $this->graduatingSet?->only('id', 'name'),
+            'chapter' => $this->chapter?->only('id', 'name'),
+            'profession' => $shared('show_profession', 'profession'),
+            'skills' => $shared('show_skills', 'skills'),
+            'country' => $shared('show_location', 'country'),
+            'city' => $shared('show_location', 'city'),
+        ];
+
+        if (! $detailed) {
+            return $profile;
+        }
+
+        return $profile + [
+            'bio' => $shared('show_profession', 'bio'),
+            'email' => $shared('show_email', 'email'),
+            'phone' => $shared('show_phone', 'phone'),
+            'date_of_birth' => $shared('show_dob', 'date_of_birth'),
+            'social_links' => $shared('show_social_links', 'social_links'),
+        ];
+    }
 
     protected function casts(): array
     {

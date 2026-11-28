@@ -21,10 +21,11 @@ class SearchController extends Controller
             ->whereNull('deleted_at')
             ->whereRaw("search_vector @@ {$tsQuery}", [$query])
             ->selectRaw("id, name, profession, avatar, ts_rank(search_vector, {$tsQuery}) AS rank", [$query])
+            ->with('profilePrivacy')
             ->orderByDesc('rank')
             ->limit($limit)
             ->get()
-            ->map(fn ($u) => ['type' => 'member', 'id' => $u->id, 'title' => $u->name, 'subtitle' => $u->profession, 'url' => "/directory"]);
+            ->map(fn ($u) => ['type' => 'member', 'id' => $u->id, 'title' => $u->name, 'subtitle' => ($u->profilePrivacy?->show_profession ?? true) ? $u->profession : null, 'url' => "/directory"]);
 
         $jobs = \App\Models\AlumniJob::where('status', 'approved')
             ->whereRaw("search_vector @@ {$tsQuery}", [$query])

@@ -209,7 +209,7 @@ Route::middleware(['auth', 'verified', 'approved'])->group(function () {
     Route::post('/payments/verify/paystack', [PaymentController::class, 'verifyPaystack'])->name('payments.verify.paystack');
 });
 
-Route::middleware(['auth', 'verified'])->get('/search', [SearchController::class, 'global'])->name('search.global');
+Route::middleware(['auth', 'verified', 'approved'])->get('/search', [SearchController::class, 'global'])->name('search.global');
 
 Route::get('/privacy-policy', [LegalController::class, 'privacy'])->name('legal.privacy');
 Route::get('/terms-of-service', [LegalController::class, 'terms'])->name('legal.terms');

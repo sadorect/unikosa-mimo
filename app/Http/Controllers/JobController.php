@@ -118,6 +118,13 @@ class JobController extends Controller
         );
 
         $job->load('applications.applicant', 'applications.referrer');
+        // Applying shares your address with whoever posted the job. Cloned, so
+        // the same person appearing as a referrer does not share theirs.
+        $job->applications->each(function (JobApplication $application) {
+            if ($application->applicant) {
+                $application->setRelation('applicant', (clone $application->applicant)->makeVisible('email'));
+            }
+        });
 
         return Inertia::render('Jobs/Applications', [
             'job' => $job,

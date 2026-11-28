@@ -11,8 +11,7 @@ class DirectoryController extends ApiController
     public function index(Request $request): JsonResponse
     {
         $query = User::where('status', 'approved')
-            ->select('id', 'name', 'profession', 'city', 'country', 'avatar')
-            ->with('graduatingSet:id,name', 'chapter:id,name');
+            ->with('graduatingSet', 'chapter', 'profilePrivacy');
 
         if ($search = $request->input('search')) {
             $query->where(function ($q) use ($search) {
@@ -29,7 +28,7 @@ class DirectoryController extends ApiController
             $query->where('chapter_id', $chapterId);
         }
 
-        return response()->json($query->latest()->paginate(20));
+        return response()->json($query->latest()->paginate(20)->through(fn (User $member) => $member->publicProfile()));
     }
 
     public function show(User $user): JsonResponse
@@ -38,6 +37,6 @@ class DirectoryController extends ApiController
             return response()->json(['message' => 'Not found'], 404);
         }
 
-        return response()->json($user->load('graduatingSet', 'chapter'));
+        return response()->json($user->publicProfile(detailed: true));
     }
 }

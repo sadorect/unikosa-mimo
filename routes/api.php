@@ -33,6 +33,11 @@ Route::prefix('v1')->group(function () {
         Route::get('/user', [AuthController::class, 'user']);
         Route::post('/logout', [AuthController::class, 'logout']);
 
+        Route::get('/profile', [AuthController::class, 'profile']);
+        Route::put('/profile', [AuthController::class, 'updateProfile']);
+    });
+
+    Route::middleware(['auth:sanctum', 'approved'])->group(function () {
         Route::get('/directory', [DirectoryController::class, 'index']);
         Route::get('/directory/{user}', [DirectoryController::class, 'show']);
 
@@ -46,9 +51,6 @@ Route::prefix('v1')->group(function () {
         Route::get('/notifications', [NotificationController::class, 'index']);
         Route::post('/notifications/{notification}/read', [NotificationController::class, 'markRead']);
         Route::post('/notifications/read-all', [NotificationController::class, 'markAllRead']);
-
-        Route::get('/profile', [AuthController::class, 'profile']);
-        Route::put('/profile', [AuthController::class, 'updateProfile']);
     });
 
     // OAuth2 (Passport) resource endpoint — consumed by satellite chapter

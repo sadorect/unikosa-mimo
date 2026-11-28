@@ -21,8 +21,9 @@ class ChapterController extends Controller
 
         $members = $chapter->members()
             ->where('status', 'approved')
-            ->select('id', 'name', 'profession', 'city', 'country', 'avatar')
-            ->paginate(20);
+            ->with(['graduatingSet', 'chapter', 'profilePrivacy'])
+            ->paginate(20)
+            ->through(fn ($member) => $member->publicProfile());
 
         return \Inertia\Inertia::render('Chapters/Show', [
             'chapter' => $chapter,

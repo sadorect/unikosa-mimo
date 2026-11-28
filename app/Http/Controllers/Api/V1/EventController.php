@@ -21,7 +21,8 @@ class EventController extends ApiController
 
     public function show(Event $event): JsonResponse
     {
-        $event->load(['chapter', 'creator:id,name', 'rsvps']);
+        $event->load(['chapter', 'creator:id,name']);
+        $event->loadCount(['rsvps as rsvps_going_count' => fn ($query) => $query->where('event_rsvps.status', 'going')]);
         return response()->json($event);
     }
 

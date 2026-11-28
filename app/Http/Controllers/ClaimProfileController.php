@@ -44,7 +44,9 @@ class ClaimProfileController extends Controller
         $results = $query->select('id', 'name', 'email', 'graduating_set_id')
             ->with('graduatingSet:id,name')
             ->limit(10)
-            ->get();
+            ->get()
+            // Shown so people can recognise their own imported record.
+            ->each->makeVisible('email');
 
         return response()->json(['results' => $results]);
     }
