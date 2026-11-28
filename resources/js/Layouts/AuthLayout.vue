@@ -226,6 +226,7 @@ const visibleGroups = computed(() => moreGroups
                                         </span>
                                     </div>
                                     <DropdownLink :href="route('profile.edit')">Profile</DropdownLink>
+                                    <DropdownLink :href="route('account.security')">Security</DropdownLink>
                                     <DropdownLink :href="route('payments.history')">Payment History</DropdownLink>
                                     <a v-if="canAccessAdminPanel" href="/admin"
                                         class="block w-full text-start px-4 py-2 text-sm leading-5 text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-800 focus:outline-none transition duration-150 ease-in-out">
@@ -293,6 +294,7 @@ const visibleGroups = computed(() => moreGroups
                     </div>
                     <div class="mt-3 space-y-1">
                         <ResponsiveNavLink :href="route('profile.edit')">Profile</ResponsiveNavLink>
+                        <ResponsiveNavLink :href="route('account.security')">Security</ResponsiveNavLink>
                         <ResponsiveNavLink :href="route('payments.history')">Payment History</ResponsiveNavLink>
                         <a v-if="canAccessAdminPanel" href="/admin"
                             class="block w-full ps-3 pe-4 py-2 border-l-4 border-transparent text-start text-sm font-medium text-gray-600 dark:text-gray-400 hover:text-gray-800 dark:hover:text-gray-200 hover:bg-gray-50 dark:hover:bg-gray-700 focus:outline-none transition duration-150 ease-in-out">

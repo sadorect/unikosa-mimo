@@ -7,6 +7,7 @@ import { ref } from 'vue';
 
 defineProps({
     sets: { type: Array, default: () => [] },
+    chapters: { type: Array, default: () => [] },
 });
 
 const captcha = ref(null);
@@ -17,6 +18,7 @@ const form = useForm({
     password_confirmation: '',
     phone: '',
     graduating_set_id: '',
+    chapter_id: '',
     captcha_id: '',
     captcha_answer: '',
 });
@@ -73,6 +75,19 @@ const submit = () => {
                     <p v-if="form.errors.graduating_set_id" class="mt-1 text-xs text-red-500">{{ form.errors.graduating_set_id }}</p>
                     <p v-else class="mt-1 text-xs text-gray-500 dark:text-gray-400">
                         Your set's coordinator reviews and approves your membership, so please pick the right year.
+                    </p>
+                </div>
+
+                <div v-if="chapters.length">
+                    <label for="chapter" class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Chapter <span class="text-gray-400 font-normal">(optional)</span></label>
+                    <select id="chapter" v-model="form.chapter_id"
+                        class="w-full border border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-white rounded-lg px-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-accent-500 focus:border-transparent transition">
+                        <option value="">No chapter</option>
+                        <option v-for="chapter in chapters" :key="chapter.id" :value="chapter.id">{{ chapter.name }}</option>
+                    </select>
+                    <p v-if="form.errors.chapter_id" class="mt-1 text-xs text-red-500">{{ form.errors.chapter_id }}</p>
+                    <p v-else class="mt-1 text-xs text-gray-500 dark:text-gray-400">
+                        Once your account is approved, only an administrator can change your set or chapter.
                     </p>
                 </div>
 

@@ -3,6 +3,7 @@
 namespace App\Providers\Filament;
 
 use App\Filament\Pages\Auth\Login;
+use App\Http\Middleware\RequireAdminTwoFactor;
 use App\Models\Setting;
 use Filament\Http\Middleware\Authenticate;
 use Filament\Http\Middleware\DisableBladeIconComponents;
@@ -61,7 +62,8 @@ class AdminPanelProvider extends PanelProvider
             ])
             ->authMiddleware([
                 Authenticate::class,
-            ])
+                RequireAdminTwoFactor::class,
+            ], isPersistent: true)
             // A super admin viewing as a coordinator lands in this panel too.
             ->renderHook(PanelsRenderHook::BODY_START, fn (): string => view('filament.impersonation-banner')->render())
             ->navigationGroups([

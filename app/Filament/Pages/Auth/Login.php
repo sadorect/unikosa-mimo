@@ -2,7 +2,10 @@
 
 namespace App\Filament\Pages\Auth;
 
+use App\Models\User;
 use App\Services\CaptchaService;
+use DanHarrin\LivewireRateLimiting\Exceptions\TooManyRequestsException;
+use Filament\Facades\Filament;
 use Filament\Forms\Components\Actions;
 use Filament\Forms\Components\Actions\Action as FormAction;
 use Filament\Forms\Components\Placeholder;
@@ -87,6 +90,54 @@ class Login extends BaseLogin
             }
         }
 
+        if ($user = $this->twoFactorUser()) {
+            return $this->handToTwoFactorChallenge($user);
+        }
+
         return parent::authenticate();
+    }
+
+    /** The account being signed in to, if it is protected by a second factor. */
+    protected function twoFactorUser(): ?User
+    {
+        $user = User::where('email', $this->form->getState()['email'] ?? null)->first();
+
+        return $user?->hasEnabledTwoFactorAuthentication() ? $user : null;
+    }
+
+    /**
+     * Filament 3 has no second factor of its own. Check the password here
+     * without signing in, then let Fortify's challenge finish the job.
+     */
+    protected function handToTwoFactorChallenge(User $user): ?LoginResponse
+    {
+        // Limited before the password is looked at, as the parent does, so a
+        // blocked caller learns nothing about whether a guess was right.
+        try {
+            $this->rateLimit(5);
+        } catch (TooManyRequestsException $exception) {
+            $this->getRateLimitedNotification($exception)?->send();
+
+            return null;
+        }
+
+        $data = $this->form->getState();
+        $provider = Filament::auth()->getProvider();
+
+        if (! $provider->validateCredentials($user, ['password' => $data['password']])
+            || ! $user->canAccessPanel(Filament::getCurrentPanel())) {
+            $this->throwFailureValidationException();
+        }
+
+        session()->put([
+            'login.id' => $user->getKey(),
+            'login.remember' => (bool) ($data['remember'] ?? false),
+            // By name: Filament::getUrl() gives the login page to a guest.
+            'url.intended' => route('filament.' . Filament::getCurrentPanel()->getId() . '.pages.dashboard'),
+        ]);
+
+        $this->redirect(route('two-factor.login'));
+
+        return null;
     }
 }

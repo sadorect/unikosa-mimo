@@ -20,5 +20,6 @@ Schedule::job(new SendBlogDigest)->weekly()->mondays()->at('08:00')->name('blog-
 Schedule::job(new SendLoanReminders)->dailyAt('09:00')->name('loan-reminders');
 Schedule::job(new ProcessLoanLifecycle)->dailyAt('09:15')->name('loan-lifecycle');
 Schedule::job(new ExpireLoanPublications)->dailyAt('03:30')->name('loan-publication-expiry');
+Schedule::command('sanctum:prune-expired --hours=24')->daily()->at('03:45')->name('prune-api-tokens');
 Schedule::command('db:backup')->daily()->at('02:00')->name('db-backup');
 Schedule::command('elections:close-expired')->everyFiveMinutes()->name('close-expired-elections');

@@ -15,6 +15,12 @@ return Application::configure(basePath: dirname(__DIR__))
         health: '/up',
     )
     ->withMiddleware(function (Middleware $middleware): void {
+        // Visitor address only: scheme and host are not taken from headers.
+        $middleware->trustProxies(
+            at: \App\Support\CloudflareProxies::RANGES,
+            headers: Request::HEADER_X_FORWARDED_FOR,
+        );
+
         $middleware->web(append: [
             \App\Http\Middleware\StopImpersonationOnLogout::class,
             \App\Http\Middleware\HandleInertiaRequests::class,
@@ -31,6 +37,7 @@ return Application::configure(basePath: dirname(__DIR__))
             'role' => \Spatie\Permission\Middleware\RoleMiddleware::class,
             'permission' => \Spatie\Permission\Middleware\PermissionMiddleware::class,
             'approved' => \App\Http\Middleware\EnsureAccountIsApproved::class,
+            'admin.2fa' => \App\Http\Middleware\RequireAdminTwoFactor::class,
         ]);
     })
     ->withExceptions(function (Exceptions $exceptions): void {

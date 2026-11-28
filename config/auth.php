@@ -117,6 +117,10 @@ return [
     |
     */
 
+    // Admins without two-factor are sent to set it up. Leave off until every
+    // admin has had the chance to, then set ADMIN_2FA_REQUIRED=true.
+    'admin_two_factor_required' => (bool) env('ADMIN_2FA_REQUIRED', false),
+
     'password_timeout' => env('AUTH_PASSWORD_TIMEOUT', 10800),
 
 ];

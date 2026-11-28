@@ -6,6 +6,7 @@ use App\Models\User;
 use App\Notifications\MemberPendingApprovalNotification;
 use App\Services\MembershipReviewNotifier;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Validation\Rule;
 use Illuminate\Validation\Rules;
 use Laravel\Fortify\Contracts\CreatesNewUsers;
 
@@ -19,6 +20,7 @@ class CreateNewUser implements CreatesNewUsers
             'password' => ['required', 'string', 'confirmed', Rules\Password::defaults()],
             'phone' => ['nullable', 'string', 'max:20'],
             'graduating_set_id' => ['required', 'exists:sets,id'],
+            'chapter_id' => ['nullable', Rule::exists('chapters', 'id')->whereNull('deleted_at')],
         ]);
 
         if ($validator->fails()) {
@@ -31,6 +33,7 @@ class CreateNewUser implements CreatesNewUsers
             'password' => Hash::make($input['password']),
             'phone' => $input['phone'] ?? null,
             'graduating_set_id' => $input['graduating_set_id'],
+            'chapter_id' => $input['chapter_id'] ?? null,
             'status' => 'pending',
         ]);
 

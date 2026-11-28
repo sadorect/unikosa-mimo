@@ -72,6 +72,7 @@ class Impersonation
             ->log("Signed in as {$target->name}");
 
         $this->session->put(self::SESSION_KEY, $actor->getKey());
+        $this->session->forget('auth.password_confirmed_at');
         $this->guard()->login($target);
         $this->session->regenerate();
     }
@@ -100,7 +101,7 @@ class Impersonation
                 ->log("Stopped signing in as {$target->name}");
         }
 
-        $this->session->forget(self::SESSION_KEY);
+        $this->session->forget([self::SESSION_KEY, 'auth.password_confirmed_at']);
         $this->guard()->login($impersonator);
         $this->session->regenerate();
 

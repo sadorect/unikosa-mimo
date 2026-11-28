@@ -32,6 +32,7 @@ use App\Http\Controllers\NotificationController;
 use App\Http\Controllers\PaymentController;
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\SearchController;
+use App\Http\Controllers\SecurityController;
 use App\Http\Controllers\SetController;
 use App\Http\Controllers\SitemapController;
 use App\Http\Controllers\TransparencyController;
@@ -75,6 +76,11 @@ Route::middleware(['auth'])->group(function () {
     Route::post('/impersonate/{user}', [ImpersonationController::class, 'start'])->name('impersonate.start');
 
     Route::get('/account/pending', [AccountStatusController::class, 'pending'])->name('account.pending');
+    // Fortify asks for the password again before any two-factor change, so the
+    // page asks first rather than failing on the first button.
+    Route::get('/account/security', [SecurityController::class, 'show'])
+        ->middleware('password.confirm')
+        ->name('account.security');
 
     Route::get('/profile', [ProfileController::class, 'edit'])->name('profile.edit');
     Route::put('/profile', [ProfileController::class, 'update'])->name('profile.update');
@@ -218,7 +224,7 @@ Route::post('/contact', [ContactController::class, 'store'])
     ->middleware(['throttle:5,1', \App\Http\Middleware\VerifyCaptcha::class])
     ->name('contact.store');
 
-Route::middleware(['auth', 'verified'])->group(function () {
+Route::middleware(['auth', 'verified', 'admin.2fa'])->group(function () {
     Route::middleware('permission:view financial reports')->group(function () {
         Route::get('/admin/financial-reports', [FinancialReportController::class, 'index'])->name('admin.reports.index');
         Route::get('/admin/financial-reports/summary', [FinancialReportController::class, 'summary'])->name('admin.reports.summary');
