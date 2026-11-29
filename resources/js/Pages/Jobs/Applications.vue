@@ -47,7 +47,8 @@ defineProps({ job: Object });
                                         }">{{ app.status }}</span>
                                 </td>
                                 <td class="px-6 py-4">
-                                    <a v-if="app.cv_path" :href="app.cv_path" target="_blank" class="text-accent-600 hover:text-accent-700 text-sm">Download</a>
+                                    <!-- A plain link: this is a file download, not a page visit. -->
+                                    <a v-if="app.cv_url" :href="app.cv_url" class="text-accent-600 hover:text-accent-700 text-sm">Download</a>
                                     <span v-else class="text-gray-400 text-sm">None</span>
                                 </td>
                             </tr>

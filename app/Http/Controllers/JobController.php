@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\AlumniJob;
 use App\Models\JobApplication;
+use App\Support\CvStore;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
 
@@ -96,11 +97,12 @@ class JobController extends Controller
             'cv' => 'nullable|file|mimes:pdf,doc,docx|max:5120',
         ]);
 
+        // Private disk, and the column holds the path, never a URL.
         $cvPath = null;
         if ($request->hasFile('cv')) {
-            $disk = config('filesystems.media_disk');
-            $stored = $request->file('cv')->store('cvs/' . auth()->id(), $disk);
-            $cvPath = \Illuminate\Support\Facades\Storage::disk($disk)->url($stored);
+            $cvPath = $request->file('cv')->store('cvs/' . auth()->id(), CvStore::DISK);
+            abort_if(! $cvPath, 500, 'Your CV could not be saved. Please try again.');
+            CvStore::shareWithAppUsers($cvPath);
         }
 
         JobApplication::create([

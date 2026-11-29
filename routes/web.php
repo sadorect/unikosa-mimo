@@ -23,6 +23,7 @@ use App\Http\Controllers\LoanStatementController;
 use App\Http\Controllers\LoanGuarantorController;
 use App\Http\Controllers\GalleryController;
 use App\Http\Controllers\ImpersonationController;
+use App\Http\Controllers\JobApplicationCvController;
 use App\Http\Controllers\JobController;
 use App\Http\Controllers\LegalController;
 use App\Http\Controllers\PwaController;
@@ -175,6 +176,7 @@ Route::middleware(['auth', 'verified', 'approved'])->group(function () {
         Route::get('/jobs/{job}', [JobController::class, 'show'])->name('jobs.show');
         Route::post('/jobs/{job}/apply', [JobController::class, 'apply'])->name('jobs.apply');
         Route::get('/jobs/{job}/applications', [JobController::class, 'applications'])->name('jobs.applications');
+        Route::get('/jobs/{job}/applications/{application}/cv', JobApplicationCvController::class)->name('jobs.applications.cv');
     });
 
     Route::middleware('module:business_directory')->group(function () {

@@ -23,7 +23,6 @@ class RewriteAssetUrls extends Command
         'candidates' => ['photo'],
         'events' => ['cover_image'],
         'gallery_media' => ['path'],
-        'job_applications' => ['cv_path'],
     ];
 
     public function handle(): int
