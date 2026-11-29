@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\User;
+use App\Services\SearchLogger;
 use App\Models\Set;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Hash;
@@ -63,6 +64,14 @@ class ClaimProfileController extends Controller
                 'email' => $this->maskEmail($user->email),
                 'graduating_set' => $user->graduatingSet?->only('id', 'name'),
             ]);
+
+        SearchLogger::record(
+            $request,
+            'claim_profile',
+            $request->input('query'),
+            $request->only('set_id'),
+            $results->count(),
+        );
 
         return response()->json(['results' => $results]);
     }

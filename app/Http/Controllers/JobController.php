@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\AlumniJob;
 use App\Models\JobApplication;
+use App\Services\SearchLogger;
 use App\Support\CvStore;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
@@ -22,14 +23,18 @@ class JobController extends Controller
 
         if ($search = $request->input('search')) {
             $query->where(function ($q) use ($search) {
-                $q->where('title', 'ilike', "%{$search}%")
-                  ->orWhere('company', 'ilike', "%{$search}%")
-                  ->orWhere('location', 'ilike', "%{$search}%");
+                $q->whereLike('title', "%{$search}%")
+                  ->orWhereLike('company', "%{$search}%")
+                  ->orWhereLike('location', "%{$search}%");
             });
         }
 
+        $jobs = $query->paginate(15);
+
+        SearchLogger::record($request, 'jobs', $request->input('search'), $request->only('type'), $jobs->total());
+
         return Inertia::render('Jobs/Index', [
-            'jobs' => $query->paginate(15),
+            'jobs' => $jobs,
             'filters' => $request->only(['type', 'search']),
         ]);
     }
@@ -82,6 +87,7 @@ class JobController extends Controller
 
         $validated['user_id'] = $request->user()->id;
         $validated['status'] = 'pending';
+        $validated['listing_type'] = $validated['type'] === 'hire_alumnus' ? 'hire_alumnus' : 'job';
 
         AlumniJob::create($validated);
 

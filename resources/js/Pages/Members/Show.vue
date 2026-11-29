@@ -88,6 +88,18 @@ onUnmounted(() => {
                         </Link>
                     </div>
 
+                    <div v-if="member.services" class="mt-6 rounded-lg border border-emerald-200 dark:border-emerald-800 bg-emerald-50 dark:bg-emerald-900/20 p-4">
+                        <h2 class="text-xs font-semibold uppercase tracking-wide text-emerald-700 dark:text-emerald-300">Available for hire</h2>
+                        <div class="mt-2 flex flex-wrap gap-2">
+                            <span v-for="category in member.services.categories" :key="category"
+                                class="text-xs font-medium px-2.5 py-1 rounded-full bg-white dark:bg-gray-800 text-emerald-800 dark:text-emerald-200">{{ category }}</span>
+                        </div>
+                        <p class="mt-3 text-sm text-gray-800 dark:text-gray-200 whitespace-pre-line break-words">{{ member.services.description }}</p>
+                        <p v-if="member.services.areas" class="mt-2 text-sm text-gray-600 dark:text-gray-400">Works in {{ member.services.areas }}</p>
+                        <a v-if="member.services.portfolio_url" :href="member.services.portfolio_url" target="_blank" rel="noopener noreferrer nofollow"
+                            class="mt-2 inline-block text-sm text-accent-600 hover:text-accent-700 break-all">View portfolio</a>
+                    </div>
+
                     <p v-if="member.bio" class="mt-6 text-gray-700 dark:text-gray-300">{{ member.bio }}</p>
 
                     <dl class="mt-6 grid grid-cols-1 sm:grid-cols-2 gap-4 text-sm">

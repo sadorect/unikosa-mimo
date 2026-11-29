@@ -86,6 +86,7 @@ Route::middleware(['auth'])->group(function () {
     Route::get('/profile', [ProfileController::class, 'edit'])->name('profile.edit');
     Route::put('/profile', [ProfileController::class, 'update'])->name('profile.update');
     Route::put('/profile/privacy', [ProfileController::class, 'updatePrivacy'])->name('profile.privacy.update');
+    Route::put('/profile/services', [ProfileController::class, 'updateServices'])->name('profile.services.update');
     Route::get('/profile/export', [DataExportController::class, 'index'])->name('profile.export');
     Route::get('/profile/export/download', [DataExportController::class, 'exportMyData'])->name('profile.export.download');
 });

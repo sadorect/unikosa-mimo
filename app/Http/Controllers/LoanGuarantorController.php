@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Services\SearchLogger;
 use App\Models\Loan;
 use App\Models\LoanGuarantor;
 use App\Models\User;
@@ -50,9 +51,12 @@ class LoanGuarantorController extends Controller
     {
         abort_unless($loan->user_id === $request->user()->id, 403);
 
-        return response()->json([
-            'candidates' => $this->guarantors->candidates($loan, $request->string('q')->toString() ?: null),
-        ]);
+        $term = $request->string('q')->toString();
+        $candidates = collect($this->guarantors->candidates($loan, $term ?: null));
+
+        SearchLogger::record($request, 'loan_guarantor', $term, [], $candidates->count());
+
+        return response()->json(['candidates' => $candidates]);
     }
 
     public function store(Request $request, Loan $loan)

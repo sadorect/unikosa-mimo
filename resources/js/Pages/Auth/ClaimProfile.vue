@@ -187,6 +187,7 @@ const verifyAndClaim = async () => {
                     </svg>
                     {{ searching ? 'Searching…' : 'Search' }}
                 </button>
+                <p class="text-xs text-gray-400 text-center">Searches are recorded and can be seen by site administrators.</p>
 
                 <p v-if="searchError" role="alert" class="text-sm text-red-500">{{ searchError }}</p>
 

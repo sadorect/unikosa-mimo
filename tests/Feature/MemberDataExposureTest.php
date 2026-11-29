@@ -46,7 +46,7 @@ class MemberDataExposureTest extends TestCase
             'name' => 'Subject Member', 'email' => 'subject-private@example.com',
             'phone' => '+2348000SECRET', 'date_of_birth' => '1971-03-14',
             'wedding_anniversary' => '1999-08-21', 'house' => 'SECRET-HOUSE',
-            'profession' => 'Engineer', 'bio' => 'A short bio', 'city' => 'Ibadan', 'country' => 'Nigeria',
+            'profession' => 'Zymurgist', 'bio' => 'A short bio', 'city' => 'Ibadan', 'country' => 'Nigeria',
             'status' => 'approved', 'graduating_set_id' => $this->set->id, 'chapter_id' => $this->chapter->id,
         ]);
         $this->subject->forceFill([
@@ -104,7 +104,7 @@ class MemberDataExposureTest extends TestCase
         $this->get('/directory')->assertInertia(fn ($page) => $page->where(
             'members.data',
             fn ($members) => collect($members)->contains(fn ($m) => $m['name'] === 'Subject Member'
-                && $m['profession'] === 'Engineer'
+                && $m['profession'] === 'Zymurgist'
                 && $m['city'] === 'Ibadan'
                 && $m['graduating_set']['name'] === $this->set->name
                 && $m['chapter']['name'] === 'Lagos'),
@@ -119,7 +119,7 @@ class MemberDataExposureTest extends TestCase
 
         foreach (['/directory', "/sets/{$this->set->id}", "/chapters/{$this->chapter->id}", "/members/{$this->subject->id}"] as $url) {
             $content = $this->get($url)->assertOk()->getContent();
-            $this->assertStringNotContainsString('Engineer', $content, $url);
+            $this->assertStringNotContainsString('Zymurgist', $content, $url);
             $this->assertStringNotContainsString('Ibadan', $content, $url);
         }
     }
@@ -219,7 +219,7 @@ class MemberDataExposureTest extends TestCase
         $form = Livewire::test(EditUser::class, ['record' => $this->subject->getRouteKey()])
             ->assertFormSet([
                 'name' => 'Subject Member', 'email' => 'subject-private@example.com', 'phone' => '+2348000SECRET',
-                'profession' => 'Engineer', 'bio' => 'A short bio', 'house' => 'SECRET-HOUSE',
+                'profession' => 'Zymurgist', 'bio' => 'A short bio', 'house' => 'SECRET-HOUSE',
                 'city' => 'Ibadan', 'country' => 'Nigeria', 'status' => 'approved',
                 'graduating_set_id' => $this->set->id, 'chapter_id' => $this->chapter->id,
             ]);

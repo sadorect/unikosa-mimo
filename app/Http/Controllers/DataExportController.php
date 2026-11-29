@@ -31,10 +31,14 @@ class DataExportController extends Controller
             'forum_posts' => $user->forumPosts()->select('id', 'title', 'body', 'status', 'created_at')->get(),
             'forum_replies' => $user->forumReplies()->select('id', 'body', 'created_at')->get(),
             'blog_posts' => $user->blogPosts()->select('id', 'title', 'body', 'status', 'created_at')->get(),
-            'events' => $user->events()->select('id', 'title', 'start_at')->get(),
+            'events' => $user->events()->select('events.id', 'events.title', 'events.start_at')->get(),
             'payments' => $user->payments()->select('id', 'amount', 'currency', 'payment_method', 'status', 'paid_at')->get(),
             'jobs' => $user->jobs()->select('id', 'title', 'company', 'type', 'status', 'created_at')->get(),
             'business_listings' => $user->businessListings()->select('id', 'name', 'category', 'status', 'created_at')->get(),
+            'available_for_hire' => $user->serviceListing?->only('is_active', 'categories', 'description', 'areas', 'portfolio_url', 'removed_at', 'removal_reason', 'created_at'),
+            'privacy_and_notification_settings' => $user->profilePrivacy?->makeHidden(['id', 'user_id']),
+            // Searches an administrator ran while signed in as the member are not the member's.
+            'search_history' => $user->searchLogs()->whereNull('impersonator_id')->orderBy('searched_at')->get(['source', 'term', 'filters', 'results_count', 'searched_at']),
         ];
 
         $filename = 'unikosa_data_export_' . $user->id . '_' . now()->format('Y-m-d') . '.json';

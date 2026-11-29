@@ -2,6 +2,8 @@
 
 namespace App\Http\Controllers;
 
+use App\Services\SearchLogger;
+use App\Support\MemberSearch;
 use Illuminate\Http\Request;
 
 class SearchController extends Controller
@@ -10,22 +12,21 @@ class SearchController extends Controller
     {
         $query = $request->input('q');
 
-        if (!$query || strlen($query) < 2) {
+        if (!is_string($query) || strlen($query) < 2) {
             return response()->json(['results' => []]);
         }
 
         $tsQuery = "websearch_to_tsquery('english', ?)";
         $limit = 5;
 
-        $users = \App\Models\User::where('status', 'approved')
-            ->whereNull('deleted_at')
-            ->whereRaw("search_vector @@ {$tsQuery}", [$query])
-            ->selectRaw("id, name, profession, avatar, ts_rank(search_vector, {$tsQuery}) AS rank", [$query])
+        $users = MemberSearch::orderByRelevance(
+            MemberSearch::apply(\App\Models\User::where('status', 'approved'), ['search' => $query]),
+            $query,
+        )
             ->with('profilePrivacy')
-            ->orderByDesc('rank')
             ->limit($limit)
             ->get()
-            ->map(fn ($u) => ['type' => 'member', 'id' => $u->id, 'title' => $u->name, 'subtitle' => ($u->profilePrivacy?->show_profession ?? true) ? $u->profession : null, 'url' => "/directory"]);
+            ->map(fn ($u) => ['type' => 'member', 'id' => $u->id, 'title' => $u->name, 'subtitle' => ($u->profilePrivacy?->show_profession ?? true) ? $u->profession : null, 'url' => "/members/{$u->id}"]);
 
         $jobs = \App\Models\AlumniJob::where('status', 'approved')
             ->whereRaw("search_vector @@ {$tsQuery}", [$query])
@@ -69,6 +70,10 @@ class SearchController extends Controller
             ->limit($limit)
             ->get()
             ->map(fn ($b) => ['type' => 'business', 'id' => $b->id, 'title' => $b->name, 'subtitle' => $b->category, 'url' => "/business/{$b->id}"]);
+
+        $found = collect([$users, $jobs, $events, $blogPosts, $forumPosts, $businesses])->sum->count();
+
+        SearchLogger::record($request, 'global', $query, [], $found);
 
         return response()->json([
             'results' => [

@@ -1,6 +1,7 @@
 <script setup>
 import AuthLayout from '@/Layouts/AuthLayout.vue';
 import Pagination from '@/Components/Pagination.vue';
+import SearchNotice from '@/Components/SearchNotice.vue';
 import { Head, Link, router } from '@inertiajs/vue3';
 import { ref } from 'vue';
 
@@ -36,6 +37,8 @@ const filter = () => {
                         <option v-for="cat in categories" :key="cat.category" :value="cat.category">{{ cat.category }} ({{ cat.count }})</option>
                     </select>
                 </div>
+
+                <SearchNotice class="-mt-4 mb-4 px-4 sm:px-0" />
 
                 <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
                     <Link v-for="biz in businesses.data" :key="biz.id" :href="route('business.show', biz)"

@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\AlumniJob;
 use App\Models\BusinessListing;
+use App\Services\SearchLogger;
 use Illuminate\Http\Request;
 use Illuminate\Support\Str;
 use Inertia\Inertia;
@@ -22,9 +23,9 @@ class BusinessController extends Controller
 
         if ($search = $request->input('search')) {
             $query->where(function ($q) use ($search) {
-                $q->where('name', 'ilike', "%{$search}%")
-                  ->orWhere('description', 'ilike', "%{$search}%")
-                  ->orWhere('category', 'ilike', "%{$search}%");
+                $q->whereLike('name', "%{$search}%")
+                  ->orWhereLike('description', "%{$search}%")
+                  ->orWhereLike('category', "%{$search}%");
             });
         }
 
@@ -34,8 +35,12 @@ class BusinessController extends Controller
             ->orderBy('count', 'desc')
             ->get();
 
+        $businesses = $query->paginate(15);
+
+        SearchLogger::record($request, 'business', $request->input('search'), $request->only('category'), $businesses->total());
+
         return Inertia::render('Business/Index', [
-            'businesses' => $query->paginate(15),
+            'businesses' => $businesses,
             'categories' => $categories,
             'filters' => $request->only(['category', 'search']),
         ]);

@@ -5,43 +5,34 @@ namespace App\Http\Controllers;
 use App\Models\Chapter;
 use App\Models\Set;
 use App\Models\User;
+use App\Services\SearchLogger;
+use App\Support\MemberSearch;
+use App\Support\ServiceCategories;
 use Illuminate\Http\Request;
+use Illuminate\Support\Arr;
 use Inertia\Inertia;
 
 class DirectoryController extends Controller
 {
+    private const FILTERS = ['search', 'set_id', 'chapter_id', 'place', 'service', 'for_hire', 'profession', 'country'];
+
     public function index(Request $request)
     {
-        $query = User::where('status', 'approved')
-            ->with(['graduatingSet', 'chapter', 'profilePrivacy'])
-            ->whereNull('deleted_at');
+        $filters = $request->only(self::FILTERS);
+        $search = is_string($filters['search'] ?? null) ? trim($filters['search']) : '';
 
-        if ($search = $request->input('search')) {
-            $query->whereRaw(
-                "search_vector @@ websearch_to_tsquery('english', ?)",
-                [$search]
-            );
+        $query = MemberSearch::apply(
+            User::where('status', 'approved')->with(['graduatingSet', 'chapter', 'profilePrivacy', 'serviceListing']),
+            $filters,
+        );
+
+        if ($search !== '') {
+            MemberSearch::orderByRelevance($query, $search);
         }
 
-        if ($setId = $request->input('set_id')) {
-            $query->where('graduating_set_id', $setId);
-        }
+        $members = $query->latest()->orderByDesc('id')->paginate(20)->withQueryString();
 
-        if ($chapterId = $request->input('chapter_id')) {
-            $query->where('chapter_id', $chapterId);
-        }
-
-        if ($profession = $request->input('profession')) {
-            $query->where('profession', 'ilike', "%{$profession}%");
-        }
-
-        if ($country = $request->input('country')) {
-            $query->where('country', $country);
-        }
-
-        $members = $search
-            ? $query->orderByRaw("ts_rank(search_vector, websearch_to_tsquery('english', ?)) DESC", [$search])->paginate(20)->withQueryString()
-            : $query->latest()->paginate(20)->withQueryString();
+        SearchLogger::record($request, 'directory', $search, Arr::except($filters, 'search'), $members->total());
 
         $members->through(fn (User $member) => $member->publicProfile());
 
@@ -49,7 +40,8 @@ class DirectoryController extends Controller
             'members' => $members,
             'sets' => Set::orderBy('year', 'desc')->get(),
             'chapters' => Chapter::orderBy('name')->get(),
-            'filters' => $request->only(['search', 'set_id', 'chapter_id', 'profession', 'country']),
+            'serviceCategories' => ServiceCategories::options(),
+            'filters' => $filters,
         ]);
     }
 }

@@ -77,6 +77,13 @@ class MergeMembers extends Page
             $duplicate->{$relation}()->update(['user_id' => $primary->id]);
         }
 
+        $duplicate->searchLogs()->update(['user_id' => $primary->id]);
+
+        // One hire listing each: the primary's own wins.
+        if (! $primary->serviceListing()->exists()) {
+            $duplicate->serviceListing()->update(['user_id' => $primary->id]);
+        }
+
         // Carry over claimed/imported flags if primary hasn't been claimed
         if (!$primary->account_claimed && $duplicate->account_claimed) {
             $primary->update([

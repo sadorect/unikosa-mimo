@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\Chapter;
 use App\Models\Set;
 use App\Models\User;
+use App\Support\ServiceCategories;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\Rule;
@@ -26,8 +27,13 @@ class ProfileController extends Controller
             'privacy' => $privacy->only([
                 'show_email', 'show_phone', 'show_dob',
                 'show_profession', 'show_skills', 'show_social_links', 'show_location',
-                'notify_email_messages',
+                'notify_email_messages', 'notify_business_inapp', 'notify_business_email',
             ]),
+            'serviceCategories' => ServiceCategories::options(),
+            'maxServiceCategories' => ServiceCategories::MAX_PER_LISTING,
+            'serviceListing' => $user->serviceListing?->only(
+                'is_active', 'categories', 'description', 'areas', 'portfolio_url', 'removed_at', 'removal_reason',
+            ),
         ]);
     }
 
@@ -82,6 +88,39 @@ class ProfileController extends Controller
         return back()->with('success', 'Profile updated.');
     }
 
+    /** The opt-in "Available for hire" entry. Shows to members as soon as it is saved. */
+    public function updateServices(Request $request)
+    {
+        $on = $request->boolean('is_active');
+        $required = $on ? 'required' : 'nullable';
+
+        $validated = $request->validate([
+            'is_active' => ['required', 'boolean'],
+            'categories' => [$required, 'array', 'max:'.ServiceCategories::MAX_PER_LISTING],
+            'categories.*' => ['string', 'distinct', Rule::in(ServiceCategories::keys())],
+            'description' => [$required, 'string', 'max:600'],
+            'areas' => [$required, 'string', 'max:255'],
+            'portfolio_url' => ['nullable', 'string', 'url:http,https', 'max:255'],
+        ], [
+            'categories.required' => 'Choose at least one service.',
+            'description.required' => 'Say briefly what you offer.',
+            'areas.required' => 'Say where you work, for example "Lagos and Ogun" or "Nationwide".',
+        ]);
+
+        $user = $request->user();
+        $listing = $user->serviceListing()->firstOrNew();
+
+        // Takedown fields are not fillable, so saving cannot undo an admin's removal.
+        $listing->fill($validated)->save();
+
+        return back()->with('success', match (true) {
+            $listing->removed_at !== null => 'Saved. Your listing stays hidden until an administrator restores it.',
+            $listing->is_active && $user->status === 'approved' => 'You are now listed as available for hire.',
+            $listing->is_active => 'Saved. Your listing will show once your account is approved.',
+            default => 'Saved. You are not listed as available for hire.',
+        });
+    }
+
     public function updatePrivacy(Request $request)
     {
         $validated = $request->validate([
@@ -93,6 +132,8 @@ class ProfileController extends Controller
             'show_social_links' => 'boolean',
             'show_location' => 'boolean',
             'notify_email_messages' => 'boolean',
+            'notify_business_inapp' => 'boolean',
+            'notify_business_email' => 'boolean',
         ]);
 
         $request->user()->profilePrivacy()->updateOrCreate([], $validated);

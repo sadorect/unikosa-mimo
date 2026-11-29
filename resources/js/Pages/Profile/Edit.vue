@@ -1,7 +1,7 @@
 <script setup>
 import AuthLayout from '@/Layouts/AuthLayout.vue';
 import { Head, Link, useForm } from '@inertiajs/vue3';
-import { ref } from 'vue';
+import { nextTick, onMounted, ref } from 'vue';
 
 const props = defineProps({
     user: Object,
@@ -9,6 +9,28 @@ const props = defineProps({
     chapters: Array,
     privacy: Object,
     membershipLocked: { type: Boolean, default: false },
+    serviceCategories: { type: Array, default: () => [] },
+    maxServiceCategories: { type: Number, default: 5 },
+    serviceListing: { type: Object, default: null },
+});
+
+const servicesForm = useForm({
+    is_active: props.serviceListing?.is_active ?? false,
+    categories: [...(props.serviceListing?.categories ?? [])],
+    description: props.serviceListing?.description ?? '',
+    areas: props.serviceListing?.areas ?? '',
+    portfolio_url: props.serviceListing?.portfolio_url ?? '',
+});
+
+const submitServices = () => {
+    servicesForm.put(route('profile.services.update'), { preserveScroll: true });
+};
+
+// The page arrives before the card is drawn, so the browser cannot jump to #services itself.
+onMounted(() => {
+    if (window.location.hash === '#services') {
+        nextTick(() => document.getElementById('services')?.scrollIntoView());
+    }
 });
 
 // date-cast fields arrive as ISO datetimes; <input type=date> needs YYYY-MM-DD.
@@ -207,6 +229,66 @@ const labelClass = 'block text-sm font-medium text-gray-700 dark:text-gray-300 m
                     </form>
                 </div>
 
+                <div id="services" class="scroll-mt-20 bg-white dark:bg-gray-800 rounded-lg shadow-sm p-8">
+                    <h3 class="font-semibold text-lg text-gray-900 dark:text-gray-100 mb-1">Available for hire</h3>
+                    <p class="text-sm text-gray-500 mb-5">
+                        Off unless you switch it on. When on, signed-in members can find you in the directory by service and place,
+                        and contact you with a message. It shows as soon as you save, and your email and phone stay as your privacy settings say.
+                    </p>
+
+                    <div v-if="serviceListing?.removed_at" class="mb-5 bg-red-50 dark:bg-red-900/20 border border-red-200 dark:border-red-800 text-red-700 dark:text-red-300 text-sm rounded-lg px-4 py-3">
+                        An administrator removed this listing, so other members cannot see it.
+                        <span v-if="serviceListing.removal_reason">Reason: {{ serviceListing.removal_reason }}</span>
+                        <Link :href="route('legal.contact')" class="underline">Contact an administrator</Link> to have it restored.
+                    </div>
+
+                    <form @submit.prevent="submitServices" class="space-y-5">
+                        <label class="flex items-center gap-3">
+                            <input type="checkbox" v-model="servicesForm.is_active"
+                                class="rounded border-gray-300 dark:border-gray-600 text-accent-500 focus:ring-accent-500" />
+                            <span class="text-sm font-medium text-gray-800 dark:text-gray-200">List me as available for hire</span>
+                        </label>
+
+                        <template v-if="servicesForm.is_active">
+                            <fieldset>
+                                <legend :class="labelClass">Services (up to {{ maxServiceCategories }})</legend>
+                                <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                                    <label v-for="service in serviceCategories" :key="service.key" class="flex items-center gap-2 text-sm text-gray-700 dark:text-gray-300">
+                                        <input type="checkbox" :value="service.key" v-model="servicesForm.categories"
+                                            :disabled="servicesForm.categories.length >= maxServiceCategories && !servicesForm.categories.includes(service.key)"
+                                            class="rounded border-gray-300 dark:border-gray-600 text-accent-500 focus:ring-accent-500 disabled:opacity-40" />
+                                        {{ service.label }}
+                                    </label>
+                                </div>
+                                <p v-if="servicesForm.errors.categories" class="mt-1 text-xs text-red-500">{{ servicesForm.errors.categories }}</p>
+                            </fieldset>
+
+                            <div>
+                                <label :class="labelClass" for="service-description">What you offer</label>
+                                <textarea id="service-description" v-model="servicesForm.description" rows="3" maxlength="600" :class="inputClass"
+                                    placeholder="e.g. Wedding and event photography, same-week delivery."></textarea>
+                                <p v-if="servicesForm.errors.description" class="mt-1 text-xs text-red-500">{{ servicesForm.errors.description }}</p>
+                            </div>
+                            <div>
+                                <label :class="labelClass" for="service-areas">Areas you serve</label>
+                                <input id="service-areas" v-model="servicesForm.areas" type="text" maxlength="255" :class="inputClass" placeholder="e.g. Lagos, Ibadan, or Nationwide" />
+                                <p v-if="servicesForm.errors.areas" class="mt-1 text-xs text-red-500">{{ servicesForm.errors.areas }}</p>
+                            </div>
+                            <div>
+                                <label :class="labelClass" for="service-portfolio">Portfolio link (optional)</label>
+                                <input id="service-portfolio" v-model="servicesForm.portfolio_url" type="url" maxlength="255" :class="inputClass" placeholder="https://" />
+                                <p v-if="servicesForm.errors.portfolio_url" class="mt-1 text-xs text-red-500">{{ servicesForm.errors.portfolio_url }}</p>
+                            </div>
+                        </template>
+
+                        <button type="submit"
+                            class="bg-accent-500 hover:bg-accent-600 text-white font-semibold py-2 px-5 rounded-lg transition disabled:opacity-60"
+                            :disabled="servicesForm.processing">
+                            {{ servicesForm.processing ? 'Saving…' : 'Save Hire Listing' }}
+                        </button>
+                    </form>
+                </div>
+
                 <div class="bg-white dark:bg-gray-800 rounded-lg shadow-sm p-8">
                     <h3 class="font-semibold text-lg text-gray-900 dark:text-gray-100 mb-1">Privacy</h3>
                     <p class="text-sm text-gray-500 mb-6">Control what other members can see on your profile.</p>
@@ -226,12 +308,26 @@ const labelClass = 'block text-sm font-medium text-gray-700 dark:text-gray-300 m
                                 <span class="text-sm text-gray-700 dark:text-gray-300">Email me when I receive a new direct message</span>
                             </label>
                             <p class="text-xs text-gray-400 mt-1 ml-7">You'll always see new messages via the notification bell regardless of this setting.</p>
+
+                            <fieldset class="mt-4">
+                                <legend class="text-sm text-gray-700 dark:text-gray-300 mb-2">When a Business Directory listing is added or changed, tell me:</legend>
+                                <label class="flex items-center gap-3 mb-2">
+                                    <input type="checkbox" v-model="privacyForm.notify_business_inapp"
+                                        class="rounded border-gray-300 dark:border-gray-600 text-accent-500 focus:ring-accent-500" />
+                                    <span class="text-sm text-gray-700 dark:text-gray-300">In the app (notification bell)</span>
+                                </label>
+                                <label class="flex items-center gap-3">
+                                    <input type="checkbox" v-model="privacyForm.notify_business_email"
+                                        class="rounded border-gray-300 dark:border-gray-600 text-accent-500 focus:ring-accent-500" />
+                                    <span class="text-sm text-gray-700 dark:text-gray-300">By email</span>
+                                </label>
+                            </fieldset>
                         </div>
 
                         <button type="submit"
                             class="mt-4 bg-accent-500 hover:bg-accent-600 text-white font-semibold py-2 px-5 rounded-lg transition disabled:opacity-60"
                             :disabled="privacyForm.processing">
-                            {{ privacyForm.processing ? 'Saving…' : 'Save Privacy Settings' }}
+                            {{ privacyForm.processing ? 'Saving…' : 'Save Privacy & Notification Settings' }}
                         </button>
                     </form>
                 </div>

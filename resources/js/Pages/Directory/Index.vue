@@ -1,6 +1,7 @@
 <script setup>
 import AuthLayout from '@/Layouts/AuthLayout.vue';
 import Pagination from '@/Components/Pagination.vue';
+import SearchNotice from '@/Components/SearchNotice.vue';
 import { Head, Link, router } from '@inertiajs/vue3';
 import { ref, watch } from 'vue';
 
@@ -8,6 +9,7 @@ const props = defineProps({
     members: Object,
     sets: Array,
     chapters: Array,
+    serviceCategories: Array,
     filters: Object,
 });
 
@@ -15,20 +17,29 @@ const search = ref(props.filters?.search || '');
 const selectedSet = ref(props.filters?.set_id || '');
 const selectedChapter = ref(props.filters?.chapter_id || '');
 
+const place = ref(props.filters?.place || '');
+const selectedService = ref(props.filters?.service || '');
+const forHireOnly = ref(Boolean(Number(props.filters?.for_hire || 0)));
+
 const applyFilters = () => {
+    clearTimeout(searchDebounce);
     router.get(route('directory'), {
         search: search.value || undefined,
         set_id: selectedSet.value || undefined,
         chapter_id: selectedChapter.value || undefined,
+        place: place.value || undefined,
+        service: selectedService.value || undefined,
+        for_hire: forHireOnly.value ? 1 : undefined,
     }, { preserveState: true, preserveScroll: true, replace: true });
 };
 
 let searchDebounce = null;
-watch(search, () => {
+watch([search, place], () => {
     clearTimeout(searchDebounce);
-    searchDebounce = setTimeout(applyFilters, 350);
+    // Long enough that ordinary typing sends one search, not one per letter.
+    searchDebounce = setTimeout(applyFilters, 500);
 });
-watch([selectedSet, selectedChapter], applyFilters);
+watch([selectedSet, selectedChapter, selectedService, forHireOnly], applyFilters);
 
 const gradients = [
     'from-amber-400 to-orange-500', 'from-sky-400 to-indigo-500', 'from-emerald-400 to-teal-500',
@@ -48,17 +59,36 @@ const gradientFor = (id) => gradients[id % gradients.length];
         <div class="py-12">
             <div class="max-w-7xl mx-auto sm:px-6 lg:px-8">
                 <div class="bg-white dark:bg-gray-800 overflow-hidden shadow-sm sm:rounded-lg p-6">
-                    <form @submit.prevent="applyFilters" class="mb-6 grid grid-cols-1 sm:grid-cols-3 gap-4">
-                        <input v-model="search" type="search" placeholder="Search by name, profession, skills..."
-                            class="w-full sm:col-span-1 border-gray-300 rounded-md shadow-sm focus:border-accent-500 focus:ring-accent-500 dark:bg-gray-700 dark:border-gray-600">
-                        <select v-model="selectedSet" class="w-full border-gray-300 rounded-md shadow-sm dark:bg-gray-700">
-                            <option value="">All Sets</option>
-                            <option v-for="set in sets" :key="set.id" :value="set.id">{{ set.name }}</option>
-                        </select>
-                        <select v-model="selectedChapter" class="w-full border-gray-300 rounded-md shadow-sm dark:bg-gray-700">
-                            <option value="">All Chapters</option>
-                            <option v-for="chapter in chapters" :key="chapter.id" :value="chapter.id">{{ chapter.name }}</option>
-                        </select>
+                    <form @submit.prevent="applyFilters" class="mb-6 space-y-3">
+                        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                            <input v-model="search" type="search" aria-label="Search members" placeholder="Name, service, work or skill…"
+                                class="w-full sm:col-span-2 border-gray-300 rounded-md shadow-sm focus:border-accent-500 focus:ring-accent-500 dark:bg-gray-700 dark:border-gray-600">
+                            <input v-model="place" type="search" aria-label="Place" placeholder="Place, e.g. Lagos"
+                                class="w-full border-gray-300 rounded-md shadow-sm focus:border-accent-500 focus:ring-accent-500 dark:bg-gray-700 dark:border-gray-600">
+                        </div>
+                        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                            <select v-model="selectedService" aria-label="Service" class="w-full border-gray-300 rounded-md shadow-sm dark:bg-gray-700">
+                                <option value="">Any service</option>
+                                <option v-for="service in serviceCategories" :key="service.key" :value="service.key">{{ service.label }}</option>
+                            </select>
+                            <select v-model="selectedSet" aria-label="Set" class="w-full border-gray-300 rounded-md shadow-sm dark:bg-gray-700">
+                                <option value="">All Sets</option>
+                                <option v-for="set in sets" :key="set.id" :value="set.id">{{ set.name }}</option>
+                            </select>
+                            <select v-model="selectedChapter" aria-label="Chapter" class="w-full border-gray-300 rounded-md shadow-sm dark:bg-gray-700">
+                                <option value="">All Chapters</option>
+                                <option v-for="chapter in chapters" :key="chapter.id" :value="chapter.id">{{ chapter.name }}</option>
+                            </select>
+                        </div>
+                        <div class="flex flex-wrap items-center justify-between gap-3">
+                            <label class="flex items-center gap-2 text-sm text-gray-700 dark:text-gray-300">
+                                <input type="checkbox" v-model="forHireOnly" :disabled="!!selectedService"
+                                    class="rounded border-gray-300 dark:border-gray-600 text-accent-500 focus:ring-accent-500">
+                                Available for hire only
+                            </label>
+                            <a :href="route('profile.edit') + '#services'" class="text-sm text-accent-600 hover:text-accent-700">Offer a service? List yourself</a>
+                        </div>
+                        <SearchNotice />
                     </form>
 
                     <div v-if="!members.data.length" class="text-center py-16 text-gray-500 dark:text-gray-400">
@@ -106,6 +136,12 @@ const gradientFor = (id) => gradients[id % gradients.length];
                                     <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z" /><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 11a3 3 0 11-6 0 3 3 0 016 0z" /></svg>
                                     {{ member.city ? member.city + ', ' : '' }}{{ member.country }}
                                 </span>
+                            </div>
+
+                            <div v-if="member.services" class="mt-3 rounded-lg bg-emerald-50 dark:bg-emerald-900/20 px-3 py-2">
+                                <div class="text-[11px] font-semibold uppercase tracking-wide text-emerald-700 dark:text-emerald-300">Available for hire</div>
+                                <div class="text-xs text-emerald-900 dark:text-emerald-100">{{ member.services.categories.join(' · ') }}</div>
+                                <div v-if="member.services.areas" class="text-xs text-emerald-700/80 dark:text-emerald-300/80 truncate">Works in {{ member.services.areas }}</div>
                             </div>
 
                             <div v-if="member.skills?.length" class="mt-3 flex flex-wrap gap-1.5">

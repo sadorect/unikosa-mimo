@@ -1,6 +1,7 @@
 <script setup>
 import AuthLayout from '@/Layouts/AuthLayout.vue';
 import Pagination from '@/Components/Pagination.vue';
+import SearchNotice from '@/Components/SearchNotice.vue';
 import { Head, Link, router } from '@inertiajs/vue3';
 import { ref } from 'vue';
 
@@ -45,6 +46,8 @@ const filter = () => {
                         <option v-for="t in types" :key="t.value" :value="t.value">{{ t.label }}</option>
                     </select>
                 </div>
+
+                <SearchNotice class="-mt-4 mb-4 px-4 sm:px-0" />
 
                 <div class="space-y-4">
                     <Link v-for="job in jobs.data" :key="job.id" :href="route('jobs.show', job.id)"

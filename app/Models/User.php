@@ -91,6 +91,8 @@ class User extends Authenticatable implements FilamentUser
             'skills' => $shared('show_skills', 'skills'),
             'country' => $shared('show_location', 'country'),
             'city' => $shared('show_location', 'city'),
+            // Opted into by switching it on, so the privacy switches do not apply.
+            'services' => $this->serviceListing?->isLive() ? $this->serviceListing->publicData() : null,
         ];
 
         if (! $detailed) {
@@ -210,6 +212,16 @@ class User extends Authenticatable implements FilamentUser
     public function chapter(): BelongsTo
     {
         return $this->belongsTo(Chapter::class);
+    }
+
+    public function serviceListing(): HasOne
+    {
+        return $this->hasOne(ServiceListing::class);
+    }
+
+    public function searchLogs(): HasMany
+    {
+        return $this->hasMany(SearchLog::class);
     }
 
     public function profilePrivacy(): HasOne

@@ -3,32 +3,33 @@
 namespace App\Http\Controllers\Api\V1;
 
 use App\Models\User;
+use App\Services\SearchLogger;
+use App\Support\MemberSearch;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Arr;
 
 class DirectoryController extends ApiController
 {
     public function index(Request $request): JsonResponse
     {
-        $query = User::where('status', 'approved')
-            ->with('graduatingSet', 'chapter', 'profilePrivacy');
+        $filters = $request->only(['search', 'set_id', 'chapter_id', 'place', 'service', 'for_hire']);
+        $search = is_string($filters['search'] ?? null) ? trim($filters['search']) : '';
 
-        if ($search = $request->input('search')) {
-            $query->where(function ($q) use ($search) {
-                $q->where('name', 'ilike', "%{$search}%")
-                  ->orWhere('profession', 'ilike', "%{$search}%");
-            });
+        $query = MemberSearch::apply(
+            User::where('status', 'approved')->with('graduatingSet', 'chapter', 'profilePrivacy', 'serviceListing'),
+            $filters,
+        );
+
+        if ($search !== '') {
+            MemberSearch::orderByRelevance($query, $search);
         }
 
-        if ($setId = $request->input('set_id')) {
-            $query->where('graduating_set_id', $setId);
-        }
+        $members = $query->latest()->orderByDesc('id')->paginate(20);
 
-        if ($chapterId = $request->input('chapter_id')) {
-            $query->where('chapter_id', $chapterId);
-        }
+        SearchLogger::record($request, 'api_directory', $search, Arr::except($filters, 'search'), $members->total());
 
-        return response()->json($query->latest()->paginate(20)->through(fn (User $member) => $member->publicProfile()));
+        return response()->json($members->through(fn (User $member) => $member->publicProfile()));
     }
 
     public function show(User $user): JsonResponse

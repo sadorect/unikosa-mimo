@@ -31,7 +31,7 @@ class AlumniJobResource extends Resource
             Forms\Components\RichEditor::make('description')->required()->columnSpanFull(),
             Forms\Components\Select::make('type')->options([
                 'full_time' => 'Full Time', 'part_time' => 'Part Time', 'contract' => 'Contract',
-                'internship' => 'Internship', 'remote' => 'Remote',
+                'internship' => 'Internship', 'remote' => 'Remote', 'hire_alumnus' => 'Hire an Alumnus',
             ])->required(),
             Forms\Components\TextInput::make('location'),
             Forms\Components\Toggle::make('is_remote'),

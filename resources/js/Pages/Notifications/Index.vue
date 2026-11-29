@@ -31,6 +31,8 @@ const iconForType = (type) => {
         forum_reply: '💬',
         blog_published: '📝',
         direct_message: '📩',
+        business_listing: '🏪',
+        service_listing_removed: '⚠️',
         default: '🔔',
     };
     return icons[type] || icons.default;
