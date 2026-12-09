@@ -65,5 +65,6 @@ Local files are untouched by the sync (it only copies *up*).
 - `assets:sync-r2` also copies `storage/app/public/.gitignore` — harmless.
 - `SiteSettings` logo/favicon store *relative* paths and resolve via `media_disk`,
   so they flip automatically once files are synced — not part of the URL rewrite.
-- The `BackupDatabase` command already writes to the `r2` disk; confirm the same
-  R2 credentials are valid there after the switch.
+- The app has no backup job of its own; the server's nightly backup covers the
+  database and local files. It does not cover files that live only in R2, so
+  arrange a backup for the bucket before switching.
