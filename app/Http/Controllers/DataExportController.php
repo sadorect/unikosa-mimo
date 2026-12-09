@@ -27,6 +27,8 @@ class DataExportController extends Controller
                 'bio', 'skills', 'social_links', 'status', 'created_at',
             ]),
             'graduating_set' => $user->graduatingSet,
+            // What the member told us on the registration form their profile was imported from.
+            'registration_form_answers' => $user->import_meta,
             'chapter' => $user->chapter,
             'forum_posts' => $user->forumPosts()->select('id', 'title', 'body', 'status', 'created_at')->get(),
             'forum_replies' => $user->forumReplies()->select('id', 'body', 'created_at')->get(),

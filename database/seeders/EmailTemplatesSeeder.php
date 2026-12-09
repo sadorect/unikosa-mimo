@@ -7,6 +7,19 @@ use Illuminate\Database\Seeder;
 
 class EmailTemplatesSeeder extends Seeder
 {
+    /** Also inserted by its own migration, which must not overwrite edited live templates. */
+    public const CLAIM_INVITATION = [
+        'key' => 'claim_invitation',
+        'name' => 'Imported Member: Claim Your Profile',
+        'subject' => 'Your {{ site_name }} profile is waiting for you',
+        'body' => "Hello {{ name }},\n"
+            . "Thank you for filling in the alumni registration form. We have added your details to the {{ site_name }} alumni platform.\n"
+            . "To start using it, claim your profile: open the claim page, search for your email address ({{ email }}), and we will email you a 6-digit code to confirm it is you. You then choose your own password.\n"
+            . "If any of your details are wrong, you can correct them from your profile once you are in.\n"
+            . "If you did not fill in the form, you can ignore this email.",
+        'variables' => ['site_name', 'name', 'email', 'claim_url'],
+    ];
+
     public function run(): void
     {
         $templates = [
@@ -264,6 +277,8 @@ class EmailTemplatesSeeder extends Seeder
                 'variables' => ['site_name', 'name', 'reference', 'penalty', 'reason', 'outstanding'],
             ],
         ];
+
+        $templates[] = self::CLAIM_INVITATION;
 
         foreach ($templates as $template) {
             EmailTemplate::updateOrCreate(['key' => $template['key']], $template);

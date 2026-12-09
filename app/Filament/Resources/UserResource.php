@@ -114,6 +114,11 @@ class UserResource extends Resource
                 Forms\Components\Toggle::make('account_claimed')->label('Account Claimed'),
                 Forms\Components\DateTimePicker::make('imported_at')->readOnly(),
                 Forms\Components\DateTimePicker::make('claimed_at')->readOnly(),
+                Forms\Components\DateTimePicker::make('claim_invited_at')->label('Claim invitation sent')->readOnly(),
+                Forms\Components\Placeholder::make('import_meta_view')
+                    ->label('Registration form answers (admin only)')
+                    ->visible(fn (?User $record): bool => ! empty($record?->import_meta))
+                    ->content(fn (?User $record) => static::importMetaHtml($record)),
             ])->collapsible(),
         ]);
     }
@@ -174,6 +179,11 @@ class UserResource extends Resource
                 Tables\Filters\SelectFilter::make('chapter_id')->relationship('chapter', 'name'),
                 Tables\Filters\TernaryFilter::make('imported')->label('Imported'),
                 Tables\Filters\TernaryFilter::make('account_claimed')->label('Claimed'),
+                Tables\Filters\TernaryFilter::make('claim_invited_at')
+                    ->label('Claim invitation')
+                    ->nullable()
+                    ->trueLabel('Sent')
+                    ->falseLabel('Not sent'),
                 Tables\Filters\SelectFilter::make('presence')
                     ->label('Activity')
                     ->options([
@@ -220,6 +230,21 @@ class UserResource extends Resource
                         $impersonation->start(Auth::user(), $record);
 
                         return redirect()->route('dashboard');
+                    }),
+                Tables\Actions\Action::make('send_claim_invitation')
+                    ->label(fn (User $record): string => $record->claim_invited_at ? 'Resend claim invitation' : 'Send claim invitation')
+                    ->icon('heroicon-o-envelope')
+                    ->color('info')
+                    ->visible(fn (User $record): bool => static::canInvite($record))
+                    ->requiresConfirmation()
+                    ->modalHeading(fn (User $record): string => "Email {$record->name} their claim link?")
+                    ->modalDescription(fn (User $record): string => 'Sends the "Imported Member: Claim Your Profile" email template to ' . $record->email . '.'
+                        . ($record->claim_invited_at ? ' Last sent ' . $record->claim_invited_at->diffForHumans() . '.' : ''))
+                    ->action(function (User $record): void {
+                        if (static::canInvite($record)) {
+                            static::sendClaimInvitations(collect([$record]));
+                            \Filament\Notifications\Notification::make()->title('Invitation queued')->success()->send();
+                        }
                     }),
                 Tables\Actions\Action::make('approve')
                     ->label('Approve')
@@ -268,10 +293,79 @@ class UserResource extends Resource
                             }
                         })
                         ->requiresConfirmation(),
+                    Tables\Actions\BulkAction::make('send_claim_invitations')
+                        ->label('Send claim invitations')
+                        ->icon('heroicon-o-envelope')
+                        ->color('info')
+                        ->visible(fn (): bool => Auth::user()?->hasRole('super_admin') ?? false)
+                        ->requiresConfirmation()
+                        ->modalHeading('Email the claim link to the selected members?')
+                        ->modalDescription('Only imported members who have not claimed yet and have not already been invited are emailed; everyone else selected is left out. '
+                            . 'To protect the sending domain\'s reputation the emails go out one every ' . self::INVITE_SPACING_SECONDS . ' seconds, so a large batch takes a while to finish. '
+                            . 'To send again to someone already invited, use the row action.')
+                        ->deselectRecordsAfterCompletion()
+                        ->action(function ($records): void {
+                            $eligible = $records->filter(fn (User $u) => static::canInvite($u) && $u->claim_invited_at === null);
+                            $count = static::sendClaimInvitations($eligible);
+                            $left = $records->count() - $count;
+                            $minutes = (int) ceil($count * self::INVITE_SPACING_SECONDS / 60);
+                            \Filament\Notifications\Notification::make()
+                                ->title("{$count} invitation(s) queued")
+                                ->body(($count ? "They will all have gone out in about {$minutes} minute(s). " : '') . ($left ? "{$left} selected member(s) were left out (already invited, already claimed or not imported)." : ''))
+                                ->success()
+                                ->send();
+                        }),
                     Tables\Actions\DeleteBulkAction::make()
                         ->visible(fn (): bool => Auth::user()?->hasRole('super_admin') ?? false),
                 ]),
             ]);
+    }
+
+    /** Gap between queued invitation emails, so a big batch does not look like a spam burst. */
+    public const INVITE_SPACING_SECONDS = 20;
+
+    /** Only super admins send invitations, and only to imported, unclaimed profiles. */
+    public static function canInvite(User $record): bool
+    {
+        return (Auth::user()?->hasRole('super_admin') ?? false)
+            && $record->imported
+            && ! $record->account_claimed;
+    }
+
+    /**
+     * Queue a claim invitation for each member, spaced out, and record when.
+     *
+     * @param  \Illuminate\Support\Collection<int, User>  $members
+     */
+    public static function sendClaimInvitations($members): int
+    {
+        $count = 0;
+        foreach ($members->values() as $i => $member) {
+            $member->forceFill(['claim_invited_at' => now()])->save();
+            $member->notify((new \App\Notifications\ClaimInvitationNotification())
+                ->delay(now()->addSeconds($i * self::INVITE_SPACING_SECONDS)));
+            $count++;
+        }
+
+        activity('members')
+            ->causedBy(Auth::user())
+            ->withProperties(['user_ids' => $members->pluck('id')->values()->all()])
+            ->log("Sent {$count} claim invitation(s)");
+
+        return $count;
+    }
+
+    /** The registration form answers kept for an imported member, as a small table. */
+    protected static function importMetaHtml(?User $record): \Illuminate\Support\HtmlString
+    {
+        $rows = '';
+        foreach ((array) $record?->import_meta as $key => $value) {
+            $value = is_array($value) ? implode(', ', $value) : (string) $value;
+            $rows .= '<tr><td style="padding:2px 12px 2px 0;vertical-align:top;color:#6b7280">' . e(str_replace('_', ' ', ucfirst($key)))
+                . '</td><td style="padding:2px 0">' . e($value) . '</td></tr>';
+        }
+
+        return new \Illuminate\Support\HtmlString('<table style="font-size:0.875rem">' . $rows . '</table>');
     }
 
     /**

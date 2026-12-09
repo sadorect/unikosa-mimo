@@ -121,6 +121,8 @@ class User extends Authenticatable implements FilamentUser
             'account_claimed' => 'boolean',
             'imported_at' => 'datetime',
             'claimed_at' => 'datetime',
+            'import_meta' => 'array',
+            'claim_invited_at' => 'datetime',
             'reviewed_at' => 'datetime',
             'last_seen_at' => 'datetime',
         ];
