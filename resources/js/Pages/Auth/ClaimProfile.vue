@@ -19,6 +19,7 @@ const otpError = ref('');
 
 const form = reactive({
     user_id: '',
+    graduating_set_id: '',
     otp: '',
     password: '',
     password_confirmation: '',
@@ -96,9 +97,14 @@ const searchProfiles = async () => {
     }
 };
 
+// "The Pioneers" says nothing about the year; "Set of 1992" already does.
+const setLabel = (s) => (String(s.name).includes(String(s.year)) ? s.name : `${s.name} (${s.year})`);
+
 const selectProfile = (user) => {
     selectedUser.value = user;
     form.user_id = user.id;
+    // Starts on the set the record was imported with; the member decides.
+    form.graduating_set_id = user.graduating_set?.id || '';
     form.errors = {};
     otp.value = '';
     otpSent.value = false;
@@ -137,6 +143,7 @@ const verifyAndClaim = async () => {
         const { response, data } = await postJson('/claim-profile/verify', {
             user_id: form.user_id,
             otp: form.otp,
+            graduating_set_id: form.graduating_set_id || null,
             password: form.password,
             password_confirmation: form.password_confirmation,
         });
@@ -145,7 +152,7 @@ const verifyAndClaim = async () => {
             return;
         }
         form.errors = Object.fromEntries(Object.entries(data.errors || {}).map(([key, value]) => [key, value[0]]));
-        if (!form.errors.password) {
+        if (!form.errors.password && !form.errors.graduating_set_id) {
             otpError.value = form.errors.otp || failureMessage(response, data, data.message || 'We could not verify that code.');
         }
     } catch (e) {
@@ -246,6 +253,19 @@ const verifyAndClaim = async () => {
                         <input v-model="otp" type="text" maxlength="6" placeholder="Enter 6-digit code"
                             class="w-full border-gray-300 rounded-md shadow-sm focus:border-accent-500 focus:ring-accent-500 text-center text-2xl tracking-widest" />
                         <div v-if="otpError" class="text-red-500 text-sm mt-1">{{ otpError }}</div>
+                    </div>
+                    <div>
+                        <label for="claim-set" class="block text-sm font-medium text-gray-700 mb-1">Which set do you belong to?</label>
+                        <select id="claim-set" v-model="form.graduating_set_id"
+                            class="w-full border-gray-300 rounded-md shadow-sm focus:border-accent-500 focus:ring-accent-500">
+                            <option value="" disabled>Choose your set</option>
+                            <option v-for="s in sets" :key="s.id" :value="s.id">{{ setLabel(s) }}</option>
+                        </select>
+                        <p class="text-xs text-gray-500 mt-1">
+                            We filled this in from the graduation year on your registration form. If you identify with a different set,
+                            for example the one you entered school with, choose it here. After this, only an administrator can change it.
+                        </p>
+                        <div v-if="form.errors.graduating_set_id" class="text-red-500 text-sm mt-1">{{ form.errors.graduating_set_id }}</div>
                     </div>
                     <div>
                         <label class="block text-sm font-medium text-gray-700 mb-1">Set Password</label>

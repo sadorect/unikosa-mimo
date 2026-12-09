@@ -243,7 +243,7 @@ class ContentAccessTest extends TestCase
         Mail::fake();
         $user = $this->imported('Ada Obi', 'ada@example.com');
         $user->forceFill(['remember_token' => 'claim_123456_'.now()->timestamp])->save();
-        $try = fn (string $otp) => $this->postJson('/claim-profile/verify', ['user_id' => $user->id, 'otp' => $otp, 'password' => 'new-password-1', 'password_confirmation' => 'new-password-1']);
+        $try = fn (string $otp) => $this->postJson('/claim-profile/verify', ['user_id' => $user->id, 'otp' => $otp, 'graduating_set_id' => $this->set->id, 'password' => 'new-password-1', 'password_confirmation' => 'new-password-1']);
 
         foreach (range(1, 5) as $i) {
             $try('000000')->assertStatus(422);

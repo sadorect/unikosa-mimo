@@ -121,7 +121,10 @@ class ClaimProfileController extends Controller
         $request->validate([
             'user_id' => 'required|exists:users,id',
             'otp' => 'required|string|size:6',
+            'graduating_set_id' => 'required|exists:sets,id',
             'password' => 'required|string|min:8|confirmed',
+        ], [
+            'graduating_set_id.required' => 'Choose the set you belong to.',
         ]);
 
         $user = User::where('id', $request->user_id)
@@ -150,8 +153,20 @@ class ClaimProfileController extends Controller
             return response()->json(['message' => 'OTP has expired. Please request a new one.'], 422);
         }
 
+        // The member decides their set: the original (entry) set or the actual
+        // graduation year. Takes effect at once; the imported one is kept.
+        $chosenSet = (int) $request->graduating_set_id;
+        $importedSet = $user->graduating_set_id;
+        if ($chosenSet !== (int) $importedSet) {
+            $meta = (array) $user->import_meta;
+            $meta['set_id_at_import'] = $importedSet;
+            $meta['set_changed_at_claim'] = now()->toIso8601String();
+            $user->forceFill(['import_meta' => $meta]);
+        }
+
         // remember_token and email_verified_at are guarded, so forceFill them.
         $user->forceFill([
+            'graduating_set_id' => $chosenSet,
             'password' => Hash::make($request->password),
             'account_claimed' => true,
             'claimed_at' => now(),
@@ -160,6 +175,14 @@ class ClaimProfileController extends Controller
         ])->save();
 
         $user->assignRole('member');
+
+        if ($chosenSet !== (int) $importedSet) {
+            activity('members')
+                ->performedOn($user)
+                ->causedBy($user)
+                ->withProperties(['from_set_id' => $importedSet, 'to_set_id' => $chosenSet])
+                ->log('Chose a different set when claiming their profile');
+        }
 
         \Illuminate\Support\Facades\Auth::login($user);
 
