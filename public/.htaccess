@@ -5,6 +5,12 @@
 
     RewriteEngine On
 
+    # Canonical host: unikosa.org. The old host keeps /oauth, /api and
+    # ACME paths because the unikosana app still talks to it.
+    RewriteCond %{HTTP_HOST} ^(www\.unikosa\.org|(www\.)?unikosa\.sadorect\.com)$ [NC]
+    RewriteCond %{REQUEST_URI} !^/(oauth/|api/|\.well-known/|index\.php$) [NC]
+    RewriteRule ^ https://unikosa.org%{REQUEST_URI} [R=301,L]
+
     # Handle Authorization Header
     RewriteCond %{HTTP:Authorization} .
     RewriteRule .* - [E=HTTP_AUTHORIZATION:%{HTTP:Authorization}]

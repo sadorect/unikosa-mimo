@@ -1,4 +1,4 @@
 User-agent: *
 Disallow:
 
-Sitemap: https://unikosa.sadorect.com/sitemap.xml
+Sitemap: https://unikosa.org/sitemap.xml
