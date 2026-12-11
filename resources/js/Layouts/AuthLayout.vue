@@ -1,6 +1,7 @@
 <script setup>
 import { ref, computed, watch, onMounted, onBeforeUnmount } from 'vue';
 import ApplicationLogo from '@/Components/ApplicationLogo.vue';
+import SiteIcon from '@/Components/SiteIcon.vue';
 import Dropdown from '@/Components/Dropdown.vue';
 import DropdownLink from '@/Components/DropdownLink.vue';
 import NavLink from '@/Components/NavLink.vue';
@@ -143,7 +144,8 @@ const visibleGroups = computed(() => moreGroups
                     <!-- Logo + primary nav (lg+) -->
                     <div class="flex items-center min-w-0">
                         <div class="shrink-0 flex items-center">
-                            <Link :href="route('dashboard')">
+                            <Link :href="route('dashboard')" class="flex items-center gap-2">
+                                <SiteIcon />
                                 <ApplicationLogo class="block h-9 w-auto fill-current text-accent-500" />
                             </Link>
                         </div>

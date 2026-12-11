@@ -27,7 +27,7 @@ class ProfileController extends Controller
             'privacy' => $privacy->only([
                 'show_email', 'show_phone', 'show_dob',
                 'show_profession', 'show_skills', 'show_social_links', 'show_location',
-                'notify_email_messages', 'notify_business_inapp', 'notify_business_email',
+                'notify_email_messages', 'notify_business_inapp', 'notify_business_email', 'notify_set_messages',
             ]),
             'serviceCategories' => ServiceCategories::options(),
             'maxServiceCategories' => ServiceCategories::MAX_PER_LISTING,
@@ -134,6 +134,7 @@ class ProfileController extends Controller
             'notify_email_messages' => 'boolean',
             'notify_business_inapp' => 'boolean',
             'notify_business_email' => 'boolean',
+            'notify_set_messages' => 'boolean',
         ]);
 
         $request->user()->profilePrivacy()->updateOrCreate([], $validated);

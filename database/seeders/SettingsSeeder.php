@@ -40,7 +40,7 @@ class SettingsSeeder extends Seeder
             ['key' => 'social_instagram', 'value' => '', 'group' => 'social'],
             ['key' => 'social_linkedin', 'value' => '', 'group' => 'social'],
             ['key' => 'social_youtube', 'value' => '', 'group' => 'social'],
-            ['key' => 'legal_privacy_policy', 'value' => $this->privacyPolicyDraft(), 'group' => 'legal'],
+            ['key' => 'legal_privacy_policy', 'value' => \App\Support\LegalCopy::withPrivacyAdditions($this->privacyPolicyDraft()), 'group' => 'legal'],
             ['key' => 'legal_terms_of_service', 'value' => $this->termsOfServiceDraft(), 'group' => 'legal'],
             ['key' => 'contact_page_content', 'value' => $this->contactPageDraft(), 'group' => 'legal'],
         ];
@@ -93,8 +93,6 @@ class SettingsSeeder extends Seeder
 
     protected function contactPageDraft(): string
     {
-        return <<<'HTML'
-            <p>Have a question, need help with your account, or want to report an issue? Reach us at <a href="mailto:noreply@sadorect.com">noreply@sadorect.com</a>.</p>
-            HTML;
+        return \App\Support\LegalCopy::contactIntro();
     }
 }

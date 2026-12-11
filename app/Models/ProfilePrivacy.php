@@ -14,7 +14,7 @@ class ProfilePrivacy extends Model
     protected $fillable = [
         'user_id', 'show_email', 'show_phone', 'show_dob',
         'show_profession', 'show_skills', 'show_social_links', 'show_location',
-        'notify_email_messages', 'notify_business_inapp', 'notify_business_email',
+        'notify_email_messages', 'notify_business_inapp', 'notify_business_email', 'notify_set_messages',
     ];
 
     /** Mirrors the column defaults, for members who have no row yet. */
@@ -29,6 +29,7 @@ class ProfilePrivacy extends Model
         'notify_email_messages' => true,
         'notify_business_inapp' => true,
         'notify_business_email' => false,
+        'notify_set_messages' => true,
     ];
 
     protected $casts = [
@@ -42,6 +43,7 @@ class ProfilePrivacy extends Model
         'notify_email_messages' => 'boolean',
         'notify_business_inapp' => 'boolean',
         'notify_business_email' => 'boolean',
+        'notify_set_messages' => 'boolean',
     ];
 
     public function user()

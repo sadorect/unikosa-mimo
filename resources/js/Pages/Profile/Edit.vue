@@ -308,6 +308,11 @@ const labelClass = 'block text-sm font-medium text-gray-700 dark:text-gray-300 m
                                 <span class="text-sm text-gray-700 dark:text-gray-300">Email me when I receive a new direct message</span>
                             </label>
                             <p class="text-xs text-gray-400 mt-1 ml-7">You'll always see new messages via the notification bell regardless of this setting.</p>
+                            <label class="flex items-center gap-3 mt-3">
+                                <input type="checkbox" v-model="privacyForm.notify_set_messages"
+                                    class="rounded border-gray-300 dark:border-gray-600 text-accent-500 focus:ring-accent-500" />
+                                <span class="text-sm text-gray-700 dark:text-gray-300">Email me messages my set coordinator sends to the whole set</span>
+                            </label>
 
                             <fieldset class="mt-4">
                                 <legend class="text-sm text-gray-700 dark:text-gray-300 mb-2">When a Business Directory listing is added or changed, tell me:</legend>

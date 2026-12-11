@@ -1,6 +1,7 @@
 <script setup>
 import { ref, onMounted, onBeforeUnmount } from 'vue';
 import { Link, router } from '@inertiajs/vue3';
+import SiteIcon from '@/Components/SiteIcon.vue';
 
 defineProps({ current: { type: String, default: '' } });
 
@@ -28,8 +29,9 @@ onBeforeUnmount(() => {
 <template>
     <nav class="bg-white dark:bg-gray-800 border-b border-gray-100 dark:border-gray-700">
         <div class="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-4">
-            <Link href="/" class="text-xl font-bold text-accent-500 tracking-wide shrink-0 truncate">
-                {{ $page.props.settings?.site_name || 'UNIKOSA' }}
+            <Link href="/" class="flex items-center gap-2 text-xl font-bold text-accent-500 tracking-wide min-w-0">
+                <SiteIcon />
+                <span class="truncate">{{ $page.props.settings?.site_name || 'UNIKOSA' }}</span>
             </Link>
 
             <div class="hidden sm:flex items-center gap-6 text-sm font-medium text-gray-600 dark:text-gray-300">

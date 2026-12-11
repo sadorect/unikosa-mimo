@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Mail\NewContactMessage;
 use App\Models\ContactMessage;
 use App\Models\Setting;
+use App\Models\User;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Mail;
@@ -34,11 +35,14 @@ class ContactController extends Controller
             'ip_address' => $request->ip(),
         ]);
 
-        $notifyEmail = Setting::get('contact_email');
+        // The address set in Site Settings; until one is set, every super admin,
+        // so a message is never saved without anybody being told.
+        $recipients = Setting::get('contact_email')
+            ?: User::role('super_admin')->whereNotNull('email')->pluck('email')->all();
 
-        if ($notifyEmail) {
+        if ($recipients) {
             try {
-                Mail::to($notifyEmail)->send(new NewContactMessage($contactMessage));
+                Mail::to($recipients)->send(new NewContactMessage($contactMessage));
             } catch (\Throwable $e) {
                 // Email delivery is best-effort; the message is always saved for review in the admin panel.
                 Log::warning('Failed to send contact form notification email', [

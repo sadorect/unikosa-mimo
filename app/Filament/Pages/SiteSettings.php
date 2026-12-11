@@ -31,6 +31,8 @@ class SiteSettings extends Page implements HasForms
         'site_name' => 'UNIKOSA',
         'logo_path' => null,
         'favicon_path' => null,
+        'header_show_icon' => 'true',
+        'header_icon_source' => 'standard',
         'og_image' => null,
         'theme_mode' => 'light',
         'accent_color' => '#F59E0B',
@@ -57,7 +59,7 @@ class SiteSettings extends Page implements HasForms
     ];
 
     /** Keys whose stored value is the literal string "true"/"false", edited as a Toggle. */
-    protected array $booleanKeys = ['captcha_enabled', 'captcha_case_sensitive'];
+    protected array $booleanKeys = ['captcha_enabled', 'captcha_case_sensitive', 'header_show_icon'];
 
     /** Keys stored as a comma-separated string but edited as a checkbox list. */
     protected array $listKeys = ['captcha_forms'];
@@ -98,6 +100,16 @@ class SiteSettings extends Page implements HasForms
                             ->image()
                             ->disk(config('filesystems.media_disk'))
                             ->directory('branding'),
+                        Forms\Components\Toggle::make('header_show_icon')
+                            ->label('Show the icon beside the site name')
+                            ->helperText('Shows a small icon next to the site name in the header of every page.')
+                            ->live(),
+                        Forms\Components\Select::make('header_icon_source')
+                            ->label('Header icon')
+                            ->options(\App\Support\SiteIcon::SOURCES)
+                            ->helperText('The uploaded options fall back to the standard icon if no file has been uploaded.')
+                            ->visible(fn (Forms\Get $get): bool => (bool) $get('header_show_icon'))
+                            ->required(fn (Forms\Get $get): bool => (bool) $get('header_show_icon')),
                         Forms\Components\FileUpload::make('og_image')
                             ->label('Social share image')
                             ->helperText('Shown when a link is shared on WhatsApp, Facebook, X or LinkedIn. 1200 x 630 px works best. Leave empty to use the standard UNIKOSA card.')
@@ -166,7 +178,7 @@ class SiteSettings extends Page implements HasForms
                         Forms\Components\TextInput::make('contact_email')
                             ->label('Notification email')
                             ->email()
-                            ->helperText('Every contact form submission is emailed here. Leave blank to only store submissions for review in Contact Messages.'),
+                            ->helperText('Every contact form submission is emailed here, with the sender as Reply-To. Leave blank to email every super admin instead. Submissions are always kept in Contact Messages.'),
                         Forms\Components\TextInput::make('contact_whatsapp_number')
                             ->label('WhatsApp number')
                             ->tel()

@@ -1,6 +1,7 @@
 <script setup>
 import { Link } from '@inertiajs/vue3';
 import ThemeToggle from '@/Components/ThemeToggle.vue';
+import SiteIcon from '@/Components/SiteIcon.vue';
 </script>
 
 <template>
@@ -8,8 +9,9 @@ import ThemeToggle from '@/Components/ThemeToggle.vue';
         <!-- Public nav -->
         <nav class="bg-white dark:bg-gray-800 border-b border-gray-100 dark:border-gray-700">
             <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
-                <Link href="/" class="text-xl font-bold text-accent-500 tracking-wide">
-                    {{ $page.props.settings?.site_name || 'UNIKOSA' }}
+                <Link href="/" class="flex items-center gap-2 text-xl font-bold text-accent-500 tracking-wide min-w-0">
+                    <SiteIcon />
+                    <span class="truncate">{{ $page.props.settings?.site_name || 'UNIKOSA' }}</span>
                 </Link>
                 <div class="flex items-center gap-6 text-sm font-medium text-gray-600 dark:text-gray-400">
                     <Link href="/" class="hover:text-accent-500 transition">Home</Link>

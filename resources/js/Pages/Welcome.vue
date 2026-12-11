@@ -2,6 +2,7 @@
 import { Link, usePage } from '@inertiajs/vue3';
 import SeoHead from '@/Components/SeoHead.vue';
 import Footer from '@/Components/Footer.vue';
+import SiteIcon from '@/Components/SiteIcon.vue';
 import { computed, ref } from 'vue';
 
 defineProps({
@@ -89,8 +90,9 @@ const colorMap = {
         <!-- ── Navigation ── -->
         <nav class="fixed top-0 inset-x-0 z-50 bg-white/90 dark:bg-gray-900/90 backdrop-blur border-b border-gray-100 dark:border-gray-800">
             <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
-                <Link href="/" class="text-2xl font-bold text-accent-500 tracking-wide">
-                    {{ $page.props.settings?.site_name || 'UNIKOSA' }}
+                <Link href="/" class="flex items-center gap-2 text-2xl font-bold text-accent-500 tracking-wide min-w-0">
+                    <SiteIcon />
+                    <span class="truncate">{{ $page.props.settings?.site_name || 'UNIKOSA' }}</span>
                 </Link>
 
                 <!-- Desktop nav -->
