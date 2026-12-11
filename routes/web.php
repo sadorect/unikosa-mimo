@@ -67,7 +67,8 @@ Route::get('/captcha', [CaptchaController::class, 'generate'])
 
 Route::middleware('module:blog')->group(function () {
     Route::get('/blog', [BlogController::class, 'index'])->name('blog.index');
-    Route::get('/blog/{post:slug}', [BlogController::class, 'show'])->name('blog.show');
+    // 'create' must not be read as a post slug: the member write-a-post page lives at /blog/create.
+    Route::get('/blog/{post:slug}', [BlogController::class, 'show'])->where('post', '^(?!create$).+')->name('blog.show');
 });
 
 Route::middleware(['auth'])->group(function () {
@@ -168,6 +169,7 @@ Route::middleware(['auth', 'verified', 'approved'])->group(function () {
     Route::middleware('module:blog')->group(function () {
         Route::get('/blog/create', [BlogController::class, 'create'])->name('blog.create');
         Route::post('/blog', [BlogController::class, 'store'])->name('blog.store');
+        Route::post('/blog/images', [BlogController::class, 'image'])->middleware('throttle:40,1')->name('blog.images');
     });
 
     Route::middleware('module:job_board')->group(function () {

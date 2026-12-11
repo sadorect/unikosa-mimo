@@ -3,6 +3,7 @@
 @foreach ($urls as $url)
     <url>
         <loc>{{ $url['loc'] }}</loc>
+        @if (! empty($url['lastmod']))<lastmod>{{ $url['lastmod'] }}</lastmod>@endif
         <priority>{{ $url['priority'] }}</priority>
     </url>
 @endforeach

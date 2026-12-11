@@ -44,6 +44,8 @@ class HandleInertiaRequests extends Middleware
                 'accent_color' => Setting::get('accent_color', '#F59E0B'),
                 'theme_mode' => Setting::get('theme_mode', 'light'),
                 'font_family' => Setting::get('font_family', 'Inter'),
+                'site_url' => rtrim((string) config('app.url'), '/'),
+                'og_image_url' => \App\Support\Seo::defaultImage(),
                 'logo_url' => $logoPath ? Storage::disk(config('filesystems.media_disk'))->url($logoPath) : null,
                 // Modules whose nav entry has to disappear rather than lead to
                 // a 503. Loans ships off, so the link only appears once a set

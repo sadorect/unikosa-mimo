@@ -1,4 +1,20 @@
 User-agent: *
-Disallow:
+Allow: /
+Disallow: /admin
+Disallow: /api/
+Disallow: /oauth/
+Disallow: /dashboard
+Disallow: /login
+Disallow: /register
+Disallow: /forgot-password
+Disallow: /reset-password
+Disallow: /two-factor-challenge
+Disallow: /profile
+Disallow: /messages
+Disallow: /notifications
+Disallow: /payments
+Disallow: /loans
+Disallow: /directory
+Disallow: /members
 
 Sitemap: https://unikosa.org/sitemap.xml

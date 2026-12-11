@@ -31,6 +31,7 @@ class SiteSettings extends Page implements HasForms
         'site_name' => 'UNIKOSA',
         'logo_path' => null,
         'favicon_path' => null,
+        'og_image' => null,
         'theme_mode' => 'light',
         'accent_color' => '#F59E0B',
         'font_family' => 'Inter',
@@ -94,6 +95,12 @@ class SiteSettings extends Page implements HasForms
                             ->directory('branding'),
                         Forms\Components\FileUpload::make('favicon_path')
                             ->label('Favicon')
+                            ->image()
+                            ->disk(config('filesystems.media_disk'))
+                            ->directory('branding'),
+                        Forms\Components\FileUpload::make('og_image')
+                            ->label('Social share image')
+                            ->helperText('Shown when a link is shared on WhatsApp, Facebook, X or LinkedIn. 1200 x 630 px works best. Leave empty to use the standard UNIKOSA card.')
                             ->image()
                             ->disk(config('filesystems.media_disk'))
                             ->directory('branding'),

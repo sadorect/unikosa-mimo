@@ -12,7 +12,7 @@ import ImpersonationBanner from '@/Components/ImpersonationBanner.vue';
 const appName = import.meta.env.VITE_APP_NAME || 'Unikosa';
 
 createInertiaApp({
-    title: (title) => title ? `${title} - ${appName}` : appName,
+    title: (title) => (title ? (title.toLowerCase().includes(appName.toLowerCase()) ? title : `${title} - ${appName}`) : appName),
     resolve: (name) => resolvePageComponent(`./Pages/${name}.vue`, import.meta.glob('./Pages/**/*.vue')),
     setup({ el, App, props, plugin }) {
         // Apply admin theme settings (accent, font, light/dark) before mount,

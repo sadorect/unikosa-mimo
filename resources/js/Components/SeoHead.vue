@@ -19,39 +19,44 @@ const props = defineProps({
 
 const page = usePage();
 const siteName = computed(() => page.props.settings?.site_name || 'UNIKOSA');
-const fullTitle = computed(() => `${props.title} · ${siteName.value}`);
+const fullTitle = computed(() => props.title.includes(siteName.value) ? props.title : `${props.title} · ${siteName.value}`);
 
-const canonicalUrl = computed(() => `${window.location.origin}${page.url.split('?')[0]}`);
+// Always the canonical host, never whichever alias the visitor arrived on.
+const origin = computed(() => (page.props.settings?.site_url || window.location.origin).replace(/\/$/, ''));
+const canonicalUrl = computed(() => {
+    const path = page.url.split('?')[0];
+    return `${origin.value}${path === '/' ? '' : path}`;
+});
 
 const resolvedImage = computed(() => {
-    const src = props.image || page.props.settings?.logo_url;
+    const src = props.image || page.props.settings?.og_image_url || page.props.settings?.logo_url;
     if (!src) return null;
-    return src.startsWith('http') ? src : `${window.location.origin}${src}`;
+    return src.startsWith('http') ? src : `${origin.value}${src}`;
 });
 </script>
 
 <template>
     <Head>
         <title>{{ fullTitle }}</title>
-        <meta name="description" :content="description" />
-        <meta name="robots" :content="noindex ? 'noindex, nofollow' : 'index, follow'" />
-        <link rel="canonical" :href="canonicalUrl" />
+        <meta head-key="description" name="description" :content="description" />
+        <meta head-key="robots" name="robots" :content="noindex ? 'noindex, nofollow' : 'index, follow, max-image-preview:large'" />
+        <link head-key="canonical" rel="canonical" :href="canonicalUrl" />
 
-        <meta property="og:type" :content="type" />
-        <meta property="og:title" :content="title" />
-        <meta property="og:description" :content="description" />
-        <meta property="og:url" :content="canonicalUrl" />
-        <meta property="og:site_name" :content="siteName" />
-        <meta v-if="resolvedImage" property="og:image" :content="resolvedImage" />
+        <meta head-key="og:type" property="og:type" :content="type" />
+        <meta head-key="og:title" property="og:title" :content="fullTitle" />
+        <meta head-key="og:description" property="og:description" :content="description" />
+        <meta head-key="og:url" property="og:url" :content="canonicalUrl" />
+        <meta head-key="og:site_name" property="og:site_name" :content="siteName" />
+        <meta v-if="resolvedImage" head-key="og:image" property="og:image" :content="resolvedImage" />
         <meta v-if="publishedTime" property="article:published_time" :content="publishedTime" />
         <meta v-if="modifiedTime" property="article:modified_time" :content="modifiedTime" />
         <meta v-if="author" property="article:author" :content="author" />
 
-        <meta name="twitter:card" :content="resolvedImage ? 'summary_large_image' : 'summary'" />
-        <meta name="twitter:title" :content="title" />
-        <meta name="twitter:description" :content="description" />
-        <meta v-if="resolvedImage" name="twitter:image" :content="resolvedImage" />
+        <meta head-key="twitter:card" name="twitter:card" content="summary_large_image" />
+        <meta head-key="twitter:title" name="twitter:title" :content="fullTitle" />
+        <meta head-key="twitter:description" name="twitter:description" :content="description" />
+        <meta v-if="resolvedImage" head-key="twitter:image" name="twitter:image" :content="resolvedImage" />
 
-        <script v-if="jsonLd" type="application/ld+json">{{ JSON.stringify(jsonLd) }}</script>
+        <!-- Structured data (JSON-LD) is rendered by the server in app.blade.php. -->
     </Head>
 </template>

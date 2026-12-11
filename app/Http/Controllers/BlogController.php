@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\BlogPost;
 use App\Models\BlogCategory;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Inertia\Inertia;
 
@@ -75,11 +76,19 @@ class BlogController extends Controller
             'title' => 'required|string|max:255',
             'excerpt' => 'nullable|string|max:500',
             'body' => 'required|string',
-            'featured_image' => 'nullable|string',
+            'featured_image' => 'nullable|image|mimes:jpg,jpeg,png,webp,gif|max:5120',
             'categories' => 'nullable|array',
             'categories.*' => 'exists:blog_categories,id',
         ]);
 
+        if ($request->hasFile('featured_image')) {
+            $disk = config('filesystems.media_disk');
+            $validated['featured_image'] = Storage::disk($disk)->url($request->file('featured_image')->store('blog', $disk));
+        } else {
+            unset($validated['featured_image']);
+        }
+
+        $validated['body'] = $this->memberBody($validated['body']);
         $validated['slug'] = Str::slug($validated['title']);
         $validated['user_id'] = $request->user()->id;
         $validated['status'] = 'pending';
@@ -94,5 +103,50 @@ class BlogController extends Controller
         }
 
         return redirect()->route('blog.index')->with('success', 'Blog post submitted for review.');
+    }
+
+    /** Upload one picture for use inside a post body; returns its URL. */
+    public function image(Request $request)
+    {
+        $request->validate([
+            'image' => 'required|image|mimes:jpg,jpeg,png,webp,gif|max:5120',
+        ]);
+
+        $disk = config('filesystems.media_disk');
+        $path = $request->file('image')->store('blog/inline', $disk);
+
+        return response()->json(['url' => Storage::disk($disk)->url($path)]);
+    }
+
+    /**
+     * Members write plain text with ![alt](url) markers where pictures go.
+     * Turn that into paragraphs and <img> tags; the model's sanitizer then
+     * drops any image that is not one of this site's own uploads. A body that
+     * already contains HTML blocks is left to the sanitizer untouched.
+     */
+    private function memberBody(string $text): string
+    {
+        if (preg_match('/<\s*(p|div|ul|ol|h[1-4]|blockquote|figure)\b/i', $text)) {
+            return $text;
+        }
+
+        $html = [];
+        foreach (preg_split('/\R{2,}/', trim($text)) as $block) {
+            $block = trim($block);
+            if ($block === '') {
+                continue;
+            }
+            $escaped = nl2br(e($block), false);
+            $escaped = preg_replace_callback(
+                '/!\[([^\]]*)\]\(([^)\s]+)\)/',
+                fn ($m) => '<img src="'.$m[2].'" alt="'.$m[1].'">',
+                $escaped
+            );
+            $html[] = str_starts_with($escaped, '<img') && substr_count($escaped, '<img') === 1 && ! preg_match('/>\s*\S/', substr($escaped, strpos($escaped, '>') + 1))
+                ? '<figure>'.$escaped.'</figure>'
+                : '<p>'.$escaped.'</p>';
+        }
+
+        return implode("\n", $html);
     }
 }
