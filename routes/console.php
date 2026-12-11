@@ -14,6 +14,7 @@ Schedule::job(new SendEventDigest)->daily()->at('07:00')->name('event-digest');
 // PAUSED 2026-11-29 at the owner's request: no dues reminders (email or in-app)
 // go out while this is commented out. Uncomment to resume.
 // Schedule::job(new SendDuesReminders)->monthlyOn(1, '09:00')->name('dues-reminders');
+Schedule::job(new \App\Jobs\SendCoordinatorDigest)->weekly()->mondays()->at('08:30')->name('coordinator-digest');
 Schedule::job(new SendBlogDigest)->weekly()->mondays()->at('08:00')->name('blog-digest');
 // Reminders first, then the lifecycle pass: a borrower should never receive
 // "due in 1 day" and "you are overdue" from the same morning.
@@ -22,4 +23,5 @@ Schedule::job(new ProcessLoanLifecycle)->dailyAt('09:15')->name('loan-lifecycle'
 Schedule::job(new ExpireLoanPublications)->dailyAt('03:30')->name('loan-publication-expiry');
 Schedule::command('sanctum:prune-expired --hours=24')->daily()->at('03:45')->name('prune-api-tokens');
 Schedule::command('model:prune', ['--model' => [\App\Models\SearchLog::class]])->daily()->at('03:15')->name('prune-search-logs');
+Schedule::command('blog:prune-orphan-images')->daily()->at('03:50')->name('prune-orphan-blog-images');
 Schedule::command('elections:close-expired')->everyFiveMinutes()->name('close-expired-elections');

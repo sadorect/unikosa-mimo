@@ -42,6 +42,14 @@ class UserResource extends Resource
         return $query->whereIn('graduating_set_id', $user->coordinatedSets()->pluck('sets.id'));
     }
 
+    /** A coordinator who is not a super admin. */
+    protected static function isCoordinatorOnly(): bool
+    {
+        $user = Auth::user();
+
+        return $user && ! $user->hasRole('super_admin') && $user->coordinatedSets()->exists();
+    }
+
     public static function canViewAny(): bool
     {
         $user = Auth::user();
@@ -205,6 +213,27 @@ class UserResource extends Resource
                         'dormant' => $query->whereNotNull('last_seen_at')->where('last_seen_at', '<', now()->subDays(30)),
                         'never' => $query->whereNull('last_seen_at'),
                         default => $query,
+                    }),
+            ])
+            ->headerActions([
+                // Coordinators take away their own sets only; the platform-wide
+                // export stays a super admin page.
+                Tables\Actions\Action::make('export_my_sets')
+                    ->label('Export my set')
+                    ->icon('heroicon-o-arrow-down-tray')
+                    ->visible(fn (): bool => static::isCoordinatorOnly())
+                    ->action(function () {
+                        $user = Auth::user();
+
+                        activity('members')
+                            ->causedBy($user)
+                            ->event('export.set')
+                            ->log('Exported the members of their own set(s)');
+
+                        return \Maatwebsite\Excel\Facades\Excel::download(
+                            new \App\Exports\SetMembersExport(static::getEloquentQuery()),
+                            'set_members_'.now()->format('Y-m-d').'.xlsx',
+                        );
                     }),
             ])
             ->actions([

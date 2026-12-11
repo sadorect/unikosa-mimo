@@ -1,5 +1,11 @@
 <x-filament-panels::page>
     @if (!$this->importComplete)
+        <div class="mb-4 flex justify-end">
+            <x-filament::button type="button" color="gray" size="sm" icon="heroicon-o-arrow-down-tray" wire:click="downloadTemplate">
+                Download template
+            </x-filament::button>
+        </div>
+
         <form wire:submit.prevent="importMembers">
             {{ $this->form }}
 
