@@ -2,7 +2,7 @@
 
 namespace App\Filament\Pages;
 
-use App\Filament\Concerns\HasPermissionGuardedPage;
+use App\Filament\Concerns\SuperAdminOnlyPage;
 use App\Models\User;
 use Filament\Forms;
 use Filament\Forms\Form;
@@ -11,9 +11,8 @@ use Filament\Pages\Page;
 
 class MergeMembers extends Page
 {
-    use HasPermissionGuardedPage;
+    use SuperAdminOnlyPage;
 
-    protected static string|array $permission = 'manage members';
 
     protected static ?string $navigationIcon = 'heroicon-o-arrows-right-left';
     protected static ?string $navigationGroup = 'Management';
@@ -58,12 +57,14 @@ class MergeMembers extends Page
 
     public function loadPreview(): void
     {
+        $this->requireSuperAdmin();
         $this->primaryData = $this->primaryId ? User::find($this->primaryId)?->only('id', 'name', 'email', 'graduating_set_id', 'status') : null;
         $this->duplicateData = $this->duplicateId ? User::find($this->duplicateId)?->only('id', 'name', 'email', 'graduating_set_id', 'status') : null;
     }
 
     public function mergeRecords(): void
     {
+        $this->requireSuperAdmin();
         if (!$this->primaryId || !$this->duplicateId || $this->primaryId === $this->duplicateId) {
             Notification::make()->title('Select two different records.')->danger()->send();
             return;

@@ -2,7 +2,7 @@
 
 namespace App\Filament\Pages;
 
-use App\Filament\Concerns\HasPermissionGuardedPage;
+use App\Filament\Concerns\SuperAdminOnlyPage;
 use App\Models\Chapter;
 use App\Models\Set;
 use App\Models\User;
@@ -20,9 +20,8 @@ use Illuminate\Support\Str;
 
 class ImportMembers extends Page
 {
-    use HasPermissionGuardedPage;
+    use SuperAdminOnlyPage;
 
-    protected static string|array $permission = 'manage members';
 
     protected static ?string $navigationIcon = 'heroicon-o-arrow-up-tray';
     protected static ?string $navigationGroup = 'Management';
@@ -115,6 +114,7 @@ class ImportMembers extends Page
 
     public function processUploadedFile($state): void
     {
+        $this->requireSuperAdmin();
         $path = storage_path('app/' . $state);
         if (!file_exists($path)) return;
 
@@ -224,6 +224,7 @@ class ImportMembers extends Page
 
     public function importMembers(): void
     {
+        $this->requireSuperAdmin();
         $this->isProcessing = true;
         $this->importedCount = 0;
 
@@ -288,6 +289,7 @@ class ImportMembers extends Page
 
     public function downloadTemplate(): \Symfony\Component\HttpFoundation\StreamedResponse
     {
+        $this->requireSuperAdmin();
         $headers = ['Full Name', 'Email', 'Phone', 'Graduating Set', 'Chapter/Country', 'Profession', 'Country', 'City', 'House', 'Bio', 'Gender', 'Date of Birth'];
 
         return response()->streamDownload(function () use ($headers) {

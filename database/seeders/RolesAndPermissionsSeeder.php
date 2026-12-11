@@ -46,27 +46,36 @@ class RolesAndPermissionsSeeder extends Seeder
         Role::firstOrCreate(['name' => 'super_admin', 'guard_name' => 'web'])
             ->syncPermissions(Permission::all());
 
-        Role::firstOrCreate(['name' => 'set_representative', 'guard_name' => 'web'])
-            ->syncPermissions(['manage members', 'manage events']);
+        $this->defaults('set_representative', ['manage members', 'manage events']);
 
-        Role::firstOrCreate(['name' => 'chapter_head', 'guard_name' => 'web'])
-            ->syncPermissions(['manage events']);
+        $this->defaults('chapter_head', ['manage events']);
 
-        Role::firstOrCreate(['name' => 'content_moderator', 'guard_name' => 'web'])
-            ->syncPermissions(['moderate content', 'manage forum', 'manage blog', 'moderate events', 'moderate elections']);
+        $this->defaults('content_moderator', ['moderate content', 'manage forum', 'manage blog', 'moderate events', 'moderate elections']);
 
         // finance_admin administers a fund but never publishes a defaulter:
         // 'publish loan defaults' is a reputational sanction and stays with
         // super_admin.
-        Role::firstOrCreate(['name' => 'finance_admin', 'guard_name' => 'web'])
-            ->syncPermissions(['manage campaigns', 'manage payments', 'view financial reports', 'manage settings', 'manage loans']);
+        $this->defaults('finance_admin', ['manage campaigns', 'manage payments', 'view financial reports', 'manage settings', 'manage loans']);
 
-        Role::firstOrCreate(['name' => 'loan_officer', 'guard_name' => 'web'])
-            ->syncPermissions(['review loans', 'manage loans']);
+        $this->defaults('loan_officer', ['review loans', 'manage loans']);
 
-        Role::firstOrCreate(['name' => 'loan_disburser', 'guard_name' => 'web'])
-            ->syncPermissions(['disburse loans']);
+        $this->defaults('loan_disburser', ['disburse loans']);
 
         Role::firstOrCreate(['name' => 'member', 'guard_name' => 'web']);
+    }
+
+    /**
+     * A role gets its default permissions only when it is first created.
+     * After that a super admin owns them (Roles & Permissions in the admin), so
+     * re-running the seeder must never undo their choices. The migrations that
+     * introduce new permissions grant them to roles themselves.
+     */
+    private function defaults(string $name, array $permissions): void
+    {
+        $role = Role::firstOrCreate(['name' => $name, 'guard_name' => 'web']);
+
+        if ($role->wasRecentlyCreated) {
+            $role->syncPermissions($permissions);
+        }
     }
 }

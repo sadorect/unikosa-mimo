@@ -3,7 +3,7 @@
 namespace App\Filament\Pages;
 
 use App\Exports\UserExport;
-use App\Filament\Concerns\HasPermissionGuardedPage;
+use App\Filament\Concerns\SuperAdminOnlyPage;
 use Filament\Forms;
 use Filament\Pages\Page;
 use Filament\Notifications\Notification;
@@ -11,9 +11,8 @@ use Maatwebsite\Excel\Facades\Excel;
 
 class DataExport extends Page
 {
-    use HasPermissionGuardedPage;
+    use SuperAdminOnlyPage;
 
-    protected static string|array $permission = 'manage members';
 
     protected static ?string $navigationIcon = 'heroicon-o-arrow-down-tray';
     protected static ?string $navigationGroup = 'Management';
@@ -23,6 +22,7 @@ class DataExport extends Page
 
     public function exportUsers()
     {
+        $this->requireSuperAdmin();
         return Excel::download(new UserExport, 'unikosa_users_' . now()->format('Y-m-d') . '.xlsx');
     }
 }
