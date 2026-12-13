@@ -44,7 +44,7 @@ const decide = (member, decision) => {
                     <p class="font-medium text-gray-900 dark:text-gray-100 break-words">{{ member.name }}</p>
                     <p class="text-sm text-gray-500 break-all">{{ member.email }}</p>
                     <p class="text-xs text-gray-500">
-                        {{ member.set || 'No set' }}<span v-if="member.chapter"> · {{ member.chapter }}</span> · registered {{ member.registered }}
+                        {{ member.set || 'No set' }}<span v-if="member.chapter"> · {{ member.chapter }}</span> · registered {{ member.registered }}<span v-if="member.invited_by"> · invited by {{ member.invited_by }}</span>
                     </p>
                 </div>
                 <div v-if="confirming === member.id" class="shrink-0" role="group" :aria-label="`Confirm rejecting ${member.name}`">

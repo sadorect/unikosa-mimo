@@ -36,7 +36,7 @@ class DashboardController extends Controller
             $query = $review->pendingFor($user);
             $pending = [
                 'total' => (clone $query)->count(),
-                'members' => $query->with(['graduatingSet:id,name', 'chapter:id,name'])->limit(50)->get()
+                'members' => $query->with(['graduatingSet:id,name', 'chapter:id,name', 'invitedBy:id,name'])->limit(50)->get()
                     ->map(fn (User $member) => [
                         'id' => $member->id,
                         'name' => $member->name,
@@ -44,6 +44,7 @@ class DashboardController extends Controller
                         'set' => $member->graduatingSet?->name,
                         'chapter' => $member->chapter?->name,
                         'registered' => $member->created_at?->diffForHumans(),
+                        'invited_by' => $member->invitedBy?->name,
                     ]),
             ];
         }
@@ -59,6 +60,13 @@ class DashboardController extends Controller
             'upcomingEvents' => $upcomingEvents,
             'recentPosts'    => $recentPosts,
             'celebrations'   => Celebrations::upcoming(14),
+            'invite'         => [
+                'url' => route('invite.join', ['code' => $user->ensureInviteCode()]),
+                'brought_in' => $user->invitees()->count(),
+                'set_id' => $user->graduating_set_id,
+                'set_name' => $user->graduatingSet?->name,
+                'progress' => \App\Support\EmailJourneys::setProgress($user->graduating_set_id),
+            ],
         ]);
     }
 }

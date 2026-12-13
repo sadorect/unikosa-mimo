@@ -2,10 +2,10 @@
 
 namespace App\Jobs;
 
-use App\Models\Chapter;
 use App\Models\Event;
 use App\Models\User;
 use App\Notifications\EventDigestNotification;
+use App\Support\MemberMail;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Bus\Dispatchable;
@@ -20,6 +20,11 @@ class SendEventDigest implements ShouldQueue
 
     public function handle(): void
     {
+        // The monthly update carries events once it is switched on.
+        if (\App\Models\Setting::get('monthly_update_enabled') === '1') {
+            return;
+        }
+
         $upcomingEvents = Event::where('status', 'approved')
             ->where('start_at', '>=', now())
             ->where('start_at', '<=', now()->addWeek())
@@ -28,17 +33,13 @@ class SendEventDigest implements ShouldQueue
 
         if ($upcomingEvents->isEmpty()) return;
 
-        $chapters = Chapter::with('members')->get();
+        $i = 0;
+        MemberMail::activeRecipients()->with('profilePrivacy')->each(function (User $member) use ($upcomingEvents, &$i) {
+            $events = $upcomingEvents->filter(fn ($e) => is_null($e->chapter_id) || $e->chapter_id === $member->chapter_id);
 
-        foreach ($chapters as $chapter) {
-            $chapterEvents = $upcomingEvents->filter(fn ($e) => $e->chapter_id === $chapter->id || is_null($e->chapter_id));
-
-            if ($chapterEvents->isEmpty()) continue;
-
-            foreach ($chapter->members as $member) {
-                if ($member->status !== 'approved') continue;
-                $member->notify(new EventDigestNotification($chapterEvents));
+            if ($events->isNotEmpty() && MemberMail::canReceive($member, 'digest')) {
+                $member->notify((new EventDigestNotification($events->values()))->delay(MemberMail::pace($i++)));
             }
-        }
+        });
     }
 }

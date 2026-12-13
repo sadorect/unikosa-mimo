@@ -33,9 +33,11 @@ class FortifyServiceProvider extends ServiceProvider
         Fortify::resetUserPasswordsUsing(ResetUserPassword::class);
 
         Fortify::loginView(fn () => Inertia::render('Auth/Login'));
-        Fortify::registerView(fn () => Inertia::render('Auth/Register', [
+        Fortify::registerView(fn (Request $request) => Inertia::render('Auth/Register', [
             'sets' => \App\Models\Set::orderByDesc('year')->orderBy('name')->get(['id', 'name'])->all(),
             'chapters' => \App\Models\Chapter::orderBy('name')->get(['id', 'name'])->all(),
+            'preselectedSet' => $request->integer('set') ?: null,
+            'inviterName' => \App\Http\Controllers\InviteController::inviterFor($request)?->name,
         ]));
         Fortify::requestPasswordResetLinkView(fn () => Inertia::render('Auth/ForgotPassword'));
         Fortify::resetPasswordView(fn (Request $request) => Inertia::render('Auth/ResetPassword', [

@@ -23,6 +23,13 @@ class AppServiceProvider extends ServiceProvider
 
     public function boot(): void
     {
+        // Returned mail goes to the bounce mailbox, where mail:process-bounces reads it.
+        \Illuminate\Support\Facades\Event::listen(\Illuminate\Mail\Events\MessageSending::class, function ($event) {
+            if ($address = config('mail.bounce_address')) {
+                $event->message->returnPath($address);
+            }
+        });
+
         RateLimiter::for('api', function (Request $request) {
             return Limit::perMinute(60)->by($request->user()?->id ?: $request->ip());
         });

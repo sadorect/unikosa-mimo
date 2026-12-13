@@ -2,16 +2,37 @@
 import AuthLayout from '@/Layouts/AuthLayout.vue';
 import Celebrations from '@/Components/Celebrations.vue';
 import PendingMembers from '@/Components/PendingMembers.vue';
-import { Link } from '@inertiajs/vue3';
+import { Link, usePage } from '@inertiajs/vue3';
+import { computed, ref } from 'vue';
 
-defineProps({
+const props = defineProps({
     stats: Object,
     upcomingEvents: Array,
     recentPosts: Array,
     dueSummary: Object,
     review: { type: Object, default: null },
     celebrations: { type: Array, default: () => [] },
+    invite: { type: Object, default: null },
 });
+
+const copied = ref(false);
+const shareText = computed(() => props.invite
+    ? `I'm on ${usePage().props.settings?.site_name || 'UNIKOSA'}, our old students' platform. Find our set mates, events and businesses here: ${props.invite.url}`
+    : '');
+const whatsappUrl = computed(() => 'https://wa.me/?text=' + encodeURIComponent(shareText.value));
+const setPercent = computed(() => {
+    const p = props.invite?.progress;
+    return p && p.total ? Math.round((p.joined / p.total) * 100) : 0;
+});
+const copyLink = async () => {
+    try {
+        await navigator.clipboard.writeText(props.invite.url);
+        copied.value = true;
+        setTimeout(() => (copied.value = false), 2500);
+    } catch {
+        window.prompt('Copy your invite link:', props.invite.url);
+    }
+};
 
 const roleLabels = {
     super_admin: 'Super Admin',
@@ -74,6 +95,44 @@ const formatDate = (d) => d ? new Date(d).toLocaleDateString('en-GB', { day: 'nu
                             class="text-sm bg-white/20 hover:bg-white/30 text-white font-medium px-4 py-2 rounded-full transition">
                             Edit Profile
                         </Link>
+                    </div>
+                </div>
+
+                <!-- Invite a classmate -->
+                <div v-if="invite" id="invite" class="bg-white dark:bg-gray-800 rounded-xl p-6 shadow-sm">
+                    <div class="flex flex-wrap items-start justify-between gap-4">
+                        <div class="min-w-0 flex-1">
+                            <h3 class="font-semibold text-lg text-gray-900 dark:text-gray-100">Bring a classmate in</h3>
+                            <p class="text-sm text-gray-500 mt-1">
+                                Your personal link opens sign-up in your set, and your coordinator sees that you invited them.
+                            </p>
+                            <div v-if="invite.progress?.total" class="mt-4 max-w-md">
+                                <div class="flex justify-between text-xs text-gray-500 mb-1">
+                                    <span>{{ invite.set_name }}: {{ invite.progress.joined }} of {{ invite.progress.total }} have joined</span>
+                                    <span>{{ setPercent }}%</span>
+                                </div>
+                                <div class="h-2 rounded-full bg-gray-100 dark:bg-gray-700 overflow-hidden">
+                                    <div class="h-2 bg-accent-500 rounded-full" :style="{ width: setPercent + '%' }"></div>
+                                </div>
+                            </div>
+                            <p v-if="invite.brought_in" class="mt-3 text-sm text-accent-700 dark:text-accent-300">
+                                You have brought in {{ invite.brought_in }} {{ invite.brought_in === 1 ? 'classmate' : 'classmates' }}. Thank you.
+                            </p>
+                        </div>
+                        <div class="flex flex-wrap gap-2">
+                            <a :href="whatsappUrl" target="_blank" rel="noopener"
+                                class="bg-green-600 hover:bg-green-700 text-white text-sm font-semibold px-4 py-2 rounded-lg transition">
+                                Share on WhatsApp
+                            </a>
+                            <button type="button" @click="copyLink"
+                                class="border border-gray-300 dark:border-gray-600 text-gray-700 dark:text-gray-200 text-sm font-medium px-4 py-2 rounded-lg hover:bg-gray-50 dark:hover:bg-gray-700 transition">
+                                {{ copied ? 'Copied' : 'Copy my link' }}
+                            </button>
+                            <Link v-if="invite.set_id" :href="route('sets.show', invite.set_id)"
+                                class="text-sm font-medium text-accent-600 px-2 py-2 hover:underline">
+                                Who is missing?
+                            </Link>
+                        </div>
                     </div>
                 </div>
 

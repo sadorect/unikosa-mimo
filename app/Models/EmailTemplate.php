@@ -36,7 +36,7 @@ class EmailTemplate extends Model
         ];
     }
 
-    protected static function substitute(string $text, array $data): string
+    public static function substitute(string $text, array $data): string
     {
         return preg_replace_callback('/\{\{\s*(\w+)\s*\}\}/', function ($matches) use ($data) {
             return array_key_exists($matches[1], $data) ? (string) $data[$matches[1]] : $matches[0];

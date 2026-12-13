@@ -12,6 +12,8 @@ use App\Http\Controllers\ContactController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\DataExportController;
 use App\Http\Controllers\DirectoryController;
+use App\Http\Controllers\EmailLinkController;
+use App\Http\Controllers\InviteController;
 use App\Http\Controllers\ElectionController;
 use App\Http\Controllers\EventController;
 use App\Http\Controllers\FinancialReportController;
@@ -54,6 +56,17 @@ Route::get('/claim-profile', [ClaimProfileController::class, 'show'])->name('cla
 Route::post('/claim-profile/verify', [ClaimProfileController::class, 'verifyOtp'])
     ->middleware('throttle:5,1')
     ->name('claim-profile.verify');
+
+// Links inside emails. Signed: the signature is the only key, so no sign-in is needed.
+Route::get('/email/unsubscribe/{user}/{category}', [EmailLinkController::class, 'showUnsubscribe'])
+    ->middleware('signed')->name('email.unsubscribe');
+Route::post('/email/unsubscribe/{user}/{category}', [EmailLinkController::class, 'unsubscribe'])
+    ->middleware(['signed', 'throttle:30,1'])->name('email.unsubscribe.confirm');
+Route::get('/email/go/{log}', [EmailLinkController::class, 'click'])
+    ->middleware('signed')->name('email.click');
+
+// A member's personal invite link.
+Route::get('/join/{code}', [InviteController::class, 'join'])->middleware('throttle:30,1')->name('invite.join');
 
 Route::get('/transparency', [TransparencyController::class, 'index'])->name('transparency.index');
 Route::get('/sitemap.xml', [SitemapController::class, 'index'])->name('sitemap');
@@ -203,6 +216,7 @@ Route::middleware(['auth', 'verified', 'approved'])->group(function () {
 
     Route::get('/sets', [SetController::class, 'index'])->name('sets.index');
     Route::get('/sets/{set}', [SetController::class, 'show'])->name('sets.show');
+    Route::post('/sets/{set}/remind/{member}', [SetController::class, 'remind'])->middleware('throttle:20,1')->name('sets.remind');
 
     Route::get('/chapters', [ChapterController::class, 'index'])->name('chapters.index');
     Route::get('/chapters/{chapter}', [ChapterController::class, 'show'])->name('chapters.show');

@@ -31,7 +31,7 @@ class ClaimInvitationNotification extends Notification implements ShouldQueue
     {
         $fresh = $notifiable->fresh();
 
-        return $fresh !== null && $fresh->imported && ! $fresh->account_claimed;
+        return $fresh !== null && \App\Support\MemberMail::canReceive($fresh, 'claim');
     }
 
     public function toMail(object $notifiable): MailMessage
@@ -45,21 +45,19 @@ class ClaimInvitationNotification extends Notification implements ShouldQueue
         ]);
 
         if ($template) {
-            $mail = (new MailMessage)->subject($template['subject']);
-            foreach (preg_split('/\r\n|\r|\n/', $template['body']) as $line) {
-                $mail->line($line);
-            }
+            $lines = array_values(array_filter(preg_split('/\r\n|\r|\n/', $template['body']), fn ($l) => trim($l) !== ''));
+            $mail = \App\Support\EmailJourneys::fill((new MailMessage)->subject($template['subject']), $lines, (string) $notifiable->name);
 
-            return $mail->action('Claim my profile', $claimUrl);
+            return \App\Support\MemberMail::decorate($mail->action('Claim my profile', $claimUrl), $notifiable, 'claim');
         }
 
         // Fallback if the template has been deleted.
-        return (new MailMessage)
+        return \App\Support\MemberMail::decorate((new MailMessage)
             ->subject('Your alumni profile is waiting for you')
             ->greeting('Hello ' . $notifiable->name . ',')
             ->line('We have added your details to the alumni platform from the registration form you filled in.')
             ->line('To start using it, open the claim page, search for your email address (' . $notifiable->email . ') and confirm the 6-digit code we email you. You then choose your own password.')
             ->action('Claim my profile', $claimUrl)
-            ->line('If you did not fill in the form, you can ignore this email.');
+            ->line('If you did not fill in the form, you can ignore this email.'), $notifiable, 'claim');
     }
 }

@@ -4,6 +4,7 @@ namespace App\Jobs;
 
 use App\Models\User;
 use App\Notifications\BirthdayNotification;
+use App\Support\MemberMail;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Bus\Dispatchable;
@@ -21,13 +22,17 @@ class SendBirthdayReminders implements ShouldQueue
     {
         $today = now();
 
-        User::where('status', 'approved')
-            ->whereNull('deleted_at')
+        $i = 0;
+
+        MemberMail::activeRecipients()
+            ->with('profilePrivacy')
             ->whereNotNull('date_of_birth')
             ->whereRaw('EXTRACT(MONTH FROM date_of_birth) = ?', [$today->month])
             ->whereRaw('EXTRACT(DAY FROM date_of_birth) = ?', [$today->day])
-            ->each(function (User $user) {
-                $user->notify(new BirthdayNotification());
+            ->each(function (User $user) use (&$i) {
+                if (MemberMail::canReceive($user, 'birthday')) {
+                    $user->notify((new BirthdayNotification())->delay(MemberMail::pace($i++)));
+                }
             });
     }
 }

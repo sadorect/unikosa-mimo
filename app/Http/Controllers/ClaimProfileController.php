@@ -76,6 +76,21 @@ class ClaimProfileController extends Controller
         return response()->json(['results' => $results]);
     }
 
+    /** The set has its first claimed member and nobody to coordinate it: tell the super admins. */
+    private function askForACoordinator(User $user): void
+    {
+        $set = $user->graduatingSet()->first();
+
+        if (! $set || \Illuminate\Support\Facades\DB::table('set_coordinators')->where('set_id', $set->id)->exists()) {
+            return;
+        }
+
+        \Illuminate\Support\Facades\Notification::send(
+            User::role('super_admin')->where('status', 'approved')->get(),
+            new \App\Notifications\SetNeedsCoordinatorNotification($user, $set),
+        );
+    }
+
     /** Fixed width, so the mask does not give away how long the name is. */
     private function maskEmail(string $email): string
     {
@@ -183,6 +198,15 @@ class ClaimProfileController extends Controller
                 ->withProperties(['from_set_id' => $importedSet, 'to_set_id' => $chosenSet])
                 ->log('Chose a different set when claiming their profile');
         }
+
+        if ($inviter = InviteController::inviterFor($request)) {
+            if ($inviter->id !== $user->id && $user->invited_by_id === null) {
+                $user->forceFill(['invited_by_id' => $inviter->id])->save();
+            }
+            $request->session()->forget('invited_by');
+        }
+
+        $this->askForACoordinator($user);
 
         \Illuminate\Support\Facades\Auth::login($user);
 

@@ -15,6 +15,7 @@ class ProfilePrivacy extends Model
         'user_id', 'show_email', 'show_phone', 'show_dob',
         'show_profession', 'show_skills', 'show_social_links', 'show_location',
         'notify_email_messages', 'notify_business_inapp', 'notify_business_email', 'notify_set_messages',
+        'email_tips', 'email_digest', 'email_invite_asks', 'email_birthday',
     ];
 
     /** Mirrors the column defaults, for members who have no row yet. */
@@ -30,6 +31,10 @@ class ProfilePrivacy extends Model
         'notify_business_inapp' => true,
         'notify_business_email' => false,
         'notify_set_messages' => true,
+        'email_tips' => true,
+        'email_digest' => true,
+        'email_invite_asks' => true,
+        'email_birthday' => true,
     ];
 
     protected $casts = [
@@ -44,6 +49,10 @@ class ProfilePrivacy extends Model
         'notify_business_inapp' => 'boolean',
         'notify_business_email' => 'boolean',
         'notify_set_messages' => 'boolean',
+        'email_tips' => 'boolean',
+        'email_digest' => 'boolean',
+        'email_invite_asks' => 'boolean',
+        'email_birthday' => 'boolean',
     ];
 
     public function user()

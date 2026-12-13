@@ -2,6 +2,8 @@
 
 namespace App\Notifications;
 
+use App\Notifications\Concerns\RetriesMailDeferrals;
+use App\Support\MemberMail;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Notifications\Messages\MailMessage;
@@ -9,7 +11,15 @@ use Illuminate\Notifications\Notification;
 
 class EventDigestNotification extends Notification implements ShouldQueue
 {
-    use Queueable;
+    use Queueable, RetriesMailDeferrals;
+
+    /** Checked when the queue reaches it: the member may have unsubscribed meanwhile. */
+    public function shouldSend(object $notifiable, string $channel): bool
+    {
+        $fresh = $notifiable->fresh();
+
+        return $fresh !== null && MemberMail::canReceive($fresh, 'digest');
+    }
 
     public function __construct(
         public $events,
@@ -36,8 +46,8 @@ class EventDigestNotification extends Notification implements ShouldQueue
             }
         }
 
-        return $mail->action('View Events', url('/events'))
-            ->line('Don\'t miss out on these community events!');
+        return MemberMail::decorate($mail->action('View Events', url('/events'))
+            ->line('Don\'t miss out on these community events!'), $notifiable, 'digest');
     }
 
     public function toArray(object $notifiable): array

@@ -21,6 +21,9 @@ return Application::configure(basePath: dirname(__DIR__))
             headers: Request::HEADER_X_FORWARDED_FOR,
         );
 
+        // Mail apps' one-click unsubscribe posts without a session; the signed URL is the check.
+        $middleware->validateCsrfTokens(except: ['email/unsubscribe/*']);
+
         $middleware->web(append: [
             \App\Http\Middleware\StopImpersonationOnLogout::class,
             \App\Http\Middleware\HandleInertiaRequests::class,

@@ -10,7 +10,7 @@ use Illuminate\Foundation\Bus\Dispatchable;
 use Illuminate\Queue\InteractsWithQueue;
 use Illuminate\Queue\SerializesModels;
 
-/** Weekly: tell each set coordinator how many sign-ups in their sets still need a decision. */
+/** Weekly: tell each set coordinator who in their sets still needs a decision, and who has not claimed a profile yet. */
 class SendCoordinatorDigest implements ShouldQueue
 {
     use Dispatchable, InteractsWithQueue, Queueable, SerializesModels;
@@ -31,11 +31,21 @@ class SendCoordinatorDigest implements ShouldQueue
                     ->latest()
                     ->get();
 
-                if ($pending->isEmpty()) {
+                $unclaimed = User::query()
+                    ->where('status', 'approved')
+                    ->where('imported', true)
+                    ->where('account_claimed', false)
+                    ->whereNull('email_opt_out_at')
+                    ->whereIn('graduating_set_id', $coordinator->coordinatedSets->pluck('id'))
+                    ->with('graduatingSet:id,name')
+                    ->orderBy('name')
+                    ->get();
+
+                if ($pending->isEmpty() && $unclaimed->isEmpty()) {
                     return;
                 }
 
-                $coordinator->notify(new PendingApprovalsDigestNotification($pending, $pending->count()));
+                $coordinator->notify(new PendingApprovalsDigestNotification($pending, $pending->count(), $unclaimed));
             });
     }
 }

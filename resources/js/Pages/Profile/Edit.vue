@@ -12,7 +12,15 @@ const props = defineProps({
     serviceCategories: { type: Array, default: () => [] },
     maxServiceCategories: { type: Number, default: 5 },
     serviceListing: { type: Object, default: null },
+    emailBounced: { type: Boolean, default: false },
 });
+
+const emailFields = [
+    { key: 'email_tips', label: 'Tips for getting the most from the site' },
+    { key: 'email_digest', label: 'The monthly update and event and blog digests' },
+    { key: 'email_invite_asks', label: 'Invitations to help bring classmates in' },
+    { key: 'email_birthday', label: 'A birthday greeting' },
+];
 
 const servicesForm = useForm({
     is_active: props.serviceListing?.is_active ?? false,
@@ -327,6 +335,24 @@ const labelClass = 'block text-sm font-medium text-gray-700 dark:text-gray-300 m
                                     <span class="text-sm text-gray-700 dark:text-gray-300">By email</span>
                                 </label>
                             </fieldset>
+                        </div>
+
+                        <div id="email-settings" class="pt-3 mt-3 border-t border-gray-100 dark:border-gray-700 scroll-mt-24">
+                            <p class="text-xs font-semibold text-gray-400 uppercase tracking-wide mb-3">Emails from {{ $page.props.settings?.site_name || 'UNIKOSA' }}</p>
+                            <p v-if="emailBounced" class="mb-3 text-sm text-red-700 dark:text-red-300 bg-red-50 dark:bg-red-900/20 rounded-lg px-3 py-2">
+                                Emails to your address have been coming back undelivered, so we have stopped sending them. Correct your email address above and they will resume.
+                            </p>
+                            <label v-for="field in emailFields" :key="field.key" class="flex items-center gap-3 mb-2">
+                                <input type="checkbox" v-model="privacyForm[field.key]" :disabled="privacyForm.email_opt_out"
+                                    class="rounded border-gray-300 dark:border-gray-600 text-accent-500 focus:ring-accent-500 disabled:opacity-50" />
+                                <span class="text-sm text-gray-700 dark:text-gray-300" :class="{ 'opacity-50': privacyForm.email_opt_out }">{{ field.label }}</span>
+                            </label>
+                            <label class="flex items-center gap-3 mt-3">
+                                <input type="checkbox" v-model="privacyForm.email_opt_out"
+                                    class="rounded border-gray-300 dark:border-gray-600 text-accent-500 focus:ring-accent-500" />
+                                <span class="text-sm text-gray-700 dark:text-gray-300">Stop all of these emails</span>
+                            </label>
+                            <p class="text-xs text-gray-400 mt-1 ml-7">Sign-in codes, approvals, receipts and loan notices are always sent.</p>
                         </div>
 
                         <button type="submit"

@@ -28,7 +28,9 @@ class ProfileController extends Controller
                 'show_email', 'show_phone', 'show_dob',
                 'show_profession', 'show_skills', 'show_social_links', 'show_location',
                 'notify_email_messages', 'notify_business_inapp', 'notify_business_email', 'notify_set_messages',
-            ]),
+                'email_tips', 'email_digest', 'email_invite_asks', 'email_birthday',
+            ]) + ['email_opt_out' => $user->email_opt_out_at !== null],
+            'emailBounced' => $user->email_bounced_at !== null,
             'serviceCategories' => ServiceCategories::options(),
             'maxServiceCategories' => ServiceCategories::MAX_PER_LISTING,
             'serviceListing' => $user->serviceListing?->only(
@@ -135,9 +137,21 @@ class ProfileController extends Controller
             'notify_business_inapp' => 'boolean',
             'notify_business_email' => 'boolean',
             'notify_set_messages' => 'boolean',
+            'email_tips' => 'boolean',
+            'email_digest' => 'boolean',
+            'email_invite_asks' => 'boolean',
+            'email_birthday' => 'boolean',
+            'email_opt_out' => 'boolean',
         ]);
 
-        $request->user()->profilePrivacy()->updateOrCreate([], $validated);
+        $user = $request->user();
+
+        if (array_key_exists('email_opt_out', $validated)) {
+            $user->forceFill(['email_opt_out_at' => $validated['email_opt_out'] ? ($user->email_opt_out_at ?? now()) : null])->save();
+            unset($validated['email_opt_out']);
+        }
+
+        $user->profilePrivacy()->updateOrCreate([], $validated);
 
         return back()->with('success', 'Privacy settings updated.');
     }

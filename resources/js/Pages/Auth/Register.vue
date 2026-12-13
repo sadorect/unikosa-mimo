@@ -5,9 +5,11 @@ import CaptchaField from '@/Components/CaptchaField.vue';
 import { Head, Link, useForm } from '@inertiajs/vue3';
 import { ref } from 'vue';
 
-defineProps({
+const props = defineProps({
     sets: { type: Array, default: () => [] },
     chapters: { type: Array, default: () => [] },
+    preselectedSet: { type: Number, default: null },
+    inviterName: { type: String, default: null },
 });
 
 const captcha = ref(null);
@@ -17,7 +19,7 @@ const form = useForm({
     password: '',
     password_confirmation: '',
     phone: '',
-    graduating_set_id: '',
+    graduating_set_id: props.sets.some((s) => s.id === props.preselectedSet) ? props.preselectedSet : '',
     chapter_id: '',
     captcha_id: '',
     captcha_answer: '',
@@ -39,6 +41,13 @@ const submit = () => {
             <div class="text-center mb-8">
                 <h1 class="text-2xl font-bold text-gray-900 dark:text-white">Create your account</h1>
                 <p class="text-sm text-gray-500 mt-1">Join the {{ $page.props.settings?.site_name || 'UNIKOSA' }} alumni network</p>
+                <p v-if="inviterName" class="mt-3 text-sm text-accent-700 dark:text-accent-300 bg-accent-50 dark:bg-accent-900/20 rounded-lg px-3 py-2">
+                    {{ inviterName }} invited you.
+                </p>
+                <p class="mt-3 text-xs text-gray-500 dark:text-gray-400">
+                    Filled in the alumni registration form? Your profile may already exist:
+                    <Link :href="route('claim-profile.show')" class="text-accent-600 hover:underline">claim it instead</Link>.
+                </p>
             </div>
 
             <form @submit.prevent="submit" class="space-y-4">

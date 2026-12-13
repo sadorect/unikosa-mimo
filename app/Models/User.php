@@ -125,7 +125,48 @@ class User extends Authenticatable implements FilamentUser
             'claim_invited_at' => 'datetime',
             'reviewed_at' => 'datetime',
             'last_seen_at' => 'datetime',
+            'email_opt_out_at' => 'datetime',
+            'email_bounced_at' => 'datetime',
+            'peer_reminded_at' => 'datetime',
         ];
+    }
+
+    protected static function booted(): void
+    {
+        // A new address deserves a fresh start: an old bounce says nothing about it.
+        static::saving(function (User $user) {
+            if ($user->exists && $user->isDirty('email')) {
+                $user->email_bounced_at = null;
+            }
+        });
+    }
+
+    /** This member's personal invite code, made the first time it is needed. */
+    public function ensureInviteCode(): string
+    {
+        if ($this->invite_code) {
+            return $this->invite_code;
+        }
+
+        do {
+            $code = strtolower(\Illuminate\Support\Str::random(8));
+        } while (static::withTrashed()->where('invite_code', $code)->exists());
+
+        // Not an edit to the account, so updated_at stays where it is.
+        \Illuminate\Support\Facades\DB::table('users')->where('id', $this->id)->update(['invite_code' => $code]);
+        $this->setAttribute('invite_code', $code)->syncOriginalAttribute('invite_code');
+
+        return $code;
+    }
+
+    public function invitedBy(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'invited_by_id');
+    }
+
+    public function invitees(): HasMany
+    {
+        return $this->hasMany(User::class, 'invited_by_id');
     }
 
     /**

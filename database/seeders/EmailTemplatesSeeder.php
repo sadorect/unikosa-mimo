@@ -279,6 +279,7 @@ class EmailTemplatesSeeder extends Seeder
         ];
 
         $templates[] = self::CLAIM_INVITATION;
+        $templates = array_merge($templates, \App\Support\EmailJourneys::templates());
 
         foreach ($templates as $template) {
             EmailTemplate::updateOrCreate(['key' => $template['key']], $template);

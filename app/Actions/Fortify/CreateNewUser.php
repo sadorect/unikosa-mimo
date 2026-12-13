@@ -39,6 +39,12 @@ class CreateNewUser implements CreatesNewUsers
 
         $user->assignRole('member');
 
+        // Followed a classmate's invite link: the coordinator sees who vouched for them.
+        if ($inviter = \App\Http\Controllers\InviteController::inviterFor(request())) {
+            $user->forceFill(['invited_by_id' => $inviter->id])->save();
+            request()->session()->forget('invited_by');
+        }
+
         $user->notify(new MemberPendingApprovalNotification());
         MembershipReviewNotifier::notify($user);
 

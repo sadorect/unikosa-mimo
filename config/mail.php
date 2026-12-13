@@ -115,4 +115,19 @@ return [
         'name' => env('MAIL_FROM_NAME', env('APP_NAME', 'Laravel')),
     ],
 
+    /*
+    | Member email. Seconds between two emails of a batch (the local mail
+    | server refuses more than 50 a minute), the envelope sender that
+    | returned mail goes back to, and the mailbox the bounce reader opens.
+    */
+    'pace_seconds' => (int) env('MAIL_PACE_SECONDS', 5),
+
+    'bounce_address' => env('MAIL_BOUNCE_ADDRESS'),
+
+    'bounce_imap' => [
+        'mailbox' => env('BOUNCE_IMAP_MAILBOX', '{127.0.0.1:993/imap/ssl/novalidate-cert}'),
+        'username' => env('BOUNCE_IMAP_USERNAME'),
+        'password' => env('BOUNCE_IMAP_PASSWORD'),
+    ],
+
 ];

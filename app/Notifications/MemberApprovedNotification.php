@@ -25,10 +25,8 @@ class MemberApprovedNotification extends Notification implements ShouldQueue
     public function toMail(object $notifiable): MailMessage
     {
         if ($template = EmailTemplate::render('welcome', ['name' => $notifiable->name])) {
-            $mail = (new MailMessage)->subject($template['subject']);
-            foreach (preg_split('/\r\n|\r|\n/', $template['body']) as $line) {
-                $mail->line($line);
-            }
+            $lines = array_values(array_filter(preg_split('/\r\n|\r|\n/', $template['body']), fn ($l) => trim($l) !== ''));
+            $mail = \App\Support\EmailJourneys::fill((new MailMessage)->subject($template['subject']), $lines, (string) $notifiable->name);
 
             return $mail->action('View Dashboard', url('/dashboard'));
         }

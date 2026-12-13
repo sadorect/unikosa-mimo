@@ -192,6 +192,12 @@ class UserResource extends Resource
                     ->nullable()
                     ->trueLabel('Sent')
                     ->falseLabel('Not sent'),
+                Tables\Filters\TernaryFilter::make('email_bounced_at')
+                    ->label('Email bounced')
+                    ->nullable(),
+                Tables\Filters\TernaryFilter::make('email_opt_out_at')
+                    ->label('Stopped all email')
+                    ->nullable(),
                 Tables\Filters\SelectFilter::make('presence')
                     ->label('Activity')
                     ->options([
@@ -259,6 +265,16 @@ class UserResource extends Resource
                         $impersonation->start(Auth::user(), $record);
 
                         return redirect()->route('dashboard');
+                    }),
+                Tables\Actions\Action::make('resume_email')
+                    ->label('Resume email')
+                    ->icon('heroicon-o-envelope')
+                    ->visible(fn (User $record): bool => (Auth::user()?->hasRole('super_admin') ?? false) && $record->email_bounced_at !== null)
+                    ->requiresConfirmation()
+                    ->modalDescription('Emails to this address came back undelivered, so non-essential email stopped. Resume only if the address has been fixed or the bounce was a mistake.')
+                    ->action(function (User $record) {
+                        $record->forceFill(['email_bounced_at' => null])->saveQuietly();
+                        activity('members')->performedOn($record)->causedBy(Auth::user())->log('Resumed email after a bounce');
                     }),
                 Tables\Actions\Action::make('send_claim_invitation')
                     ->label(fn (User $record): string => $record->claim_invited_at ? 'Resend claim invitation' : 'Send claim invitation')

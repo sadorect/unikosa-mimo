@@ -10,7 +10,8 @@ use App\Jobs\SendLoanReminders;
 use Illuminate\Support\Facades\Schedule;
 
 Schedule::job(new SendBirthdayReminders)->dailyAt('08:00')->name('birthday-reminders');
-Schedule::job(new SendEventDigest)->daily()->at('07:00')->name('event-digest');
+// Weekly, not daily: a daily run emailed the same week's events every morning.
+Schedule::job(new SendEventDigest)->weekly()->mondays()->at('07:00')->name('event-digest');
 // PAUSED 2026-11-29 at the owner's request: no dues reminders (email or in-app)
 // go out while this is commented out. Uncomment to resume.
 // Schedule::job(new SendDuesReminders)->monthlyOn(1, '09:00')->name('dues-reminders');
@@ -25,3 +26,9 @@ Schedule::command('sanctum:prune-expired --hours=24')->daily()->at('03:45')->nam
 Schedule::command('model:prune', ['--model' => [\App\Models\SearchLog::class]])->daily()->at('03:15')->name('prune-search-logs');
 Schedule::command('blog:prune-orphan-images')->daily()->at('03:50')->name('prune-orphan-blog-images');
 Schedule::command('elections:close-expired')->everyFiveMinutes()->name('close-expired-elections');
+
+// Member email journeys and the monthly update. Both do nothing until switched on
+// in the admin panel (Email journeys page).
+Schedule::job(new \App\Jobs\SendEmailJourneys)->dailyAt('10:00')->name('email-journeys');
+Schedule::job(new \App\Jobs\SendMonthlyUpdate)->weeklyOn(2, '09:00')->when(fn () => now()->day <= 7)->name('monthly-update');
+Schedule::command('mail:process-bounces')->everyFifteenMinutes()->withoutOverlapping()->name('process-mail-bounces');

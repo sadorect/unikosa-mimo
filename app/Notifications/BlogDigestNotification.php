@@ -2,6 +2,8 @@
 
 namespace App\Notifications;
 
+use App\Notifications\Concerns\RetriesMailDeferrals;
+use App\Support\MemberMail;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Notifications\Messages\MailMessage;
@@ -9,7 +11,15 @@ use Illuminate\Notifications\Notification;
 
 class BlogDigestNotification extends Notification implements ShouldQueue
 {
-    use Queueable;
+    use Queueable, RetriesMailDeferrals;
+
+    /** Checked when the queue reaches it: the member may have unsubscribed meanwhile. */
+    public function shouldSend(object $notifiable, string $channel): bool
+    {
+        $fresh = $notifiable->fresh();
+
+        return $fresh !== null && MemberMail::canReceive($fresh, 'digest');
+    }
 
     public function __construct(
         public $posts,
@@ -36,8 +46,8 @@ class BlogDigestNotification extends Notification implements ShouldQueue
             }
         }
 
-        return $mail->action('View Blog', url('/blog'))
-            ->line('You received this because you are a member of the alumni community.');
+        return MemberMail::decorate($mail->action('View Blog', url('/blog'))
+            , $notifiable, 'digest');
     }
 
     public function toArray(object $notifiable): array

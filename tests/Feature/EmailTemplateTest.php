@@ -67,6 +67,7 @@ class EmailTemplateTest extends TestCase
         $mail = (new MemberApprovedNotification())->toMail($user);
 
         $this->assertSame('Your UNIKOSA profile has been approved!', $mail->subject);
-        $this->assertContains('Welcome, Ada!', $mail->introLines);
+        // The template's own greeting replaces Laravel's default "Hello!".
+        $this->assertSame('Welcome, Ada!', $mail->greeting);
     }
 }

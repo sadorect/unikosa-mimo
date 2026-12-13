@@ -6,6 +6,7 @@ use App\Models\BlogPost;
 use App\Models\Set;
 use App\Models\User;
 use App\Notifications\BlogDigestNotification;
+use App\Support\MemberMail;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Bus\Dispatchable;
@@ -23,6 +24,11 @@ class SendBlogDigest implements ShouldQueue
 
     public function handle(): void
     {
+        // The monthly update carries the blog once it is switched on.
+        if (\App\Models\Setting::get('monthly_update_enabled') === '1') {
+            return;
+        }
+
         $weekAgo = now()->subWeek();
 
         $posts = BlogPost::where('status', 'published')
@@ -33,14 +39,17 @@ class SendBlogDigest implements ShouldQueue
 
         if ($posts->isEmpty()) return;
 
-        $subscriberQuery = User::where('status', 'approved')->whereNull('deleted_at');
+        $subscriberQuery = MemberMail::activeRecipients();
 
         if ($this->setId) {
             $subscriberQuery->where('graduating_set_id', $this->setId);
         }
 
-        $subscriberQuery->each(function (User $subscriber) use ($posts) {
-            $subscriber->notify(new BlogDigestNotification($posts));
+        $i = 0;
+        $subscriberQuery->with('profilePrivacy')->each(function (User $subscriber) use ($posts, &$i) {
+            if (MemberMail::canReceive($subscriber, 'digest')) {
+                $subscriber->notify((new BlogDigestNotification($posts))->delay(MemberMail::pace($i++)));
+            }
         });
     }
 
