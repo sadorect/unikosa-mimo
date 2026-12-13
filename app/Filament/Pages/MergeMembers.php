@@ -93,11 +93,22 @@ class MergeMembers extends Page
             ]);
         }
 
+        // Dues: keep the money the duplicate paid or was credited, drop its
+        // generated charges (the primary's own are re-worked below), and carry
+        // over its link to the 2022/23 list if the primary has none.
+        $duplicate->duesEntries()->whereNull('charge_key')->update(['user_id' => $primary->id]);
+        $duplicate->duesEntries()->whereNotNull('charge_key')->delete();
+        if (! $primary->duesOpeningRecord()->exists()) {
+            $duplicate->duesOpeningRecord()->update(['user_id' => $primary->id]);
+        }
+
         // Merge roles
         $duplicate->roles->each(fn ($role) => $primary->assignRole($role));
 
         // Hard-delete the duplicate
         $duplicate->forceDelete();
+
+        app(\App\Services\DuesLedger::class)->sync($primary->fresh());
 
         Notification::make()
             ->title("Merged #{$this->duplicateId} into #{$this->primaryId}.")

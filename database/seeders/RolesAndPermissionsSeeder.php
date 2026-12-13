@@ -34,6 +34,9 @@ class RolesAndPermissionsSeeder extends Seeder
             'review loans',
             'disburse loans',
             'publish loan defaults',
+            'view dues balances',
+            'view set dues balances',
+            'manage dues',
         ];
 
         // firstOrCreate, not create: several permissions ('moderate events', the
@@ -55,7 +58,7 @@ class RolesAndPermissionsSeeder extends Seeder
         // finance_admin administers a fund but never publishes a defaulter:
         // 'publish loan defaults' is a reputational sanction and stays with
         // super_admin.
-        $this->defaults('finance_admin', ['manage campaigns', 'manage payments', 'view financial reports', 'manage settings', 'manage loans']);
+        $this->defaults('finance_admin', ['manage campaigns', 'manage payments', 'view financial reports', 'manage settings', 'manage loans', 'view dues balances', 'manage dues']);
 
         $this->defaults('loan_officer', ['review loans', 'manage loans']);
 

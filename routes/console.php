@@ -25,6 +25,8 @@ Schedule::job(new ExpireLoanPublications)->dailyAt('03:30')->name('loan-publicat
 Schedule::command('sanctum:prune-expired --hours=24')->daily()->at('03:45')->name('prune-api-tokens');
 Schedule::command('model:prune', ['--model' => [\App\Models\SearchLog::class]])->daily()->at('03:15')->name('prune-search-logs');
 Schedule::command('blog:prune-orphan-images')->daily()->at('03:50')->name('prune-orphan-blog-images');
+// Annual dues: adds each new year's charge on 1 January and catches new approvals and set changes.
+Schedule::command('dues:sync')->dailyAt('00:20')->name('dues-sync');
 Schedule::command('elections:close-expired')->everyFiveMinutes()->name('close-expired-elections');
 
 // Member email journeys and the monthly update. Both do nothing until switched on

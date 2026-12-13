@@ -63,8 +63,8 @@ trait HasEligibilityRulesRepeater
                     ->visible(fn (Forms\Get $get) => $get('type') === 'chapter'),
 
                 Forms\Components\Select::make('config.due_ids')
-                    ->label('Specific dues')
-                    ->helperText('Leave blank to require every due currently applicable to the member.')
+                    ->label('Also require these levies')
+                    ->helperText('Members must always owe nothing on their annual dues. Pick levies here only if they must also have been paid.')
                     ->multiple()
                     ->options(fn () => Due::orderBy('name')->pluck('name', 'id'))
                     ->visible(fn (Forms\Get $get) => $get('type') === 'dues_current'),

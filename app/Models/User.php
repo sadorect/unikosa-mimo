@@ -139,6 +139,20 @@ class User extends Authenticatable implements FilamentUser
                 $user->email_bounced_at = null;
             }
         });
+
+        // Approval, rejection, a set change or claiming the account: look for the
+        // member on the 2022/23 dues list, then re-work what they owe.
+        static::saved(function (User $user) {
+            $relevant = $user->wasChanged(['status', 'graduating_set_id', 'account_claimed', 'name'])
+                || ($user->wasRecentlyCreated && $user->status === 'approved');
+
+            if ($relevant) {
+                $ledger = app(\App\Services\DuesLedger::class);
+                if ($ledger->autoMatch($user) !== 'linked') {
+                    $ledger->sync($user);
+                }
+            }
+        });
     }
 
     /** This member's personal invite code, made the first time it is needed. */
@@ -290,6 +304,16 @@ class User extends Authenticatable implements FilamentUser
     public function events(): BelongsToMany
     {
         return $this->belongsToMany(Event::class, 'event_rsvps')->withPivot('status', 'paid', 'payment_reference')->withTimestamps();
+    }
+
+    public function duesEntries(): HasMany
+    {
+        return $this->hasMany(DuesLedgerEntry::class);
+    }
+
+    public function duesOpeningRecord(): \Illuminate\Database\Eloquent\Relations\HasOne
+    {
+        return $this->hasOne(DuesOpeningRecord::class);
     }
 
     public function payments(): HasMany

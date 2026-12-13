@@ -5,6 +5,8 @@ namespace App\Http\Controllers;
 use App\Models\Campaign;
 use App\Models\Due;
 use App\Models\Payment;
+use App\Models\Setting;
+use App\Services\DuesLedger;
 use App\Services\PaymentService;
 use App\Services\PaystackService;
 use Illuminate\Validation\Rule;
@@ -96,15 +98,17 @@ class PaymentController extends Controller
         ]);
     }
 
-    public function dues(Request $request)
+    public function dues(Request $request, DuesLedger $ledger)
     {
         $user = $request->user();
+        $ledger->sync($user);
 
         $paidDueIds = Payment::where('user_id', $user->id)
             ->where('payable_type', Due::class)
             ->where('status', 'successful')
             ->pluck('payable_id');
 
+        // Other levies (one-off set or chapter levies) still use the Due list.
         $dues = $this->duesFor($user)
             ->whereNotIn('id', $paidDueIds)
             ->latest()
@@ -112,6 +116,23 @@ class PaymentController extends Controller
 
         return Inertia::render('Payments/Dues', [
             'dues' => $dues,
+            'annual' => [
+                'chargeable' => $ledger->isChargeable($user),
+                'has_set' => $ledger->startYear($user) !== null,
+                'start_year' => $ledger->startYear($user),
+                'balance' => $ledger->balance($user),
+                'statement' => $ledger->statement($user),
+                'on_record' => $user->duesOpeningRecord()->exists(),
+                'record_year' => $ledger->recordYear(),
+                'registration_fee' => $ledger->registrationFee(),
+                'current_rate' => $ledger->rateFor($ledger->currentYear()),
+            ],
+            'bank' => [
+                'bank_name' => Setting::get('dues_bank_name'),
+                'account_number' => Setting::get('dues_account_number'),
+                'account_name' => Setting::get('dues_account_name'),
+                'contact_email' => Setting::get('dues_contact_email'),
+            ],
         ]);
     }
 

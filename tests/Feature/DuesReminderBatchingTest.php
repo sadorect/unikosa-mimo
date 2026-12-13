@@ -3,9 +3,10 @@
 namespace Tests\Feature;
 
 use App\Jobs\SendDuesReminders;
-use App\Models\Due;
+use App\Models\Set;
 use App\Models\User;
 use App\Notifications\DuesReminderNotification;
+use App\Services\DuesLedger;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Notification;
@@ -21,10 +22,11 @@ class DuesReminderBatchingTest extends TestCase
         Notification::fake();
 
         $size = SendDuesReminders::BATCH_SIZE;
-        $members = User::factory()->count($size * 2 + 1)->create(['status' => 'approved']);
-        Due::create(['name' => 'Annual Dues', 'amount' => 500000, 'currency' => 'NGN', 'frequency' => 'annual']);
+        // Members who owe annual dues (set of 2020: charged from 2021).
+        $set = Set::create(['name' => 'Set of 2020', 'year' => 2020]);
+        $members = User::factory()->count($size * 2 + 1)->create(['status' => 'approved', 'graduating_set_id' => $set->id]);
 
-        (new SendDuesReminders)->handle();
+        (new SendDuesReminders)->handle(app(DuesLedger::class));
 
         $mailDelays = [];
         foreach ($members as $member) {

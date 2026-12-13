@@ -5,29 +5,32 @@ namespace App\Support\Eligibility\Rules;
 use App\Models\Due;
 use App\Models\Payment;
 use App\Models\User;
+use App\Services\DuesLedger;
 use App\Support\Eligibility\RuleInterface;
 
 /**
- * config: { due_ids?: int[] } — passes if the user has a successful payment for every
- * currently-applicable due (or, if due_ids is given, every due in that specific list).
- * "Applicable" is Due::applicableTo(): a due
- * targets the user if it matches their set/chapter, or is unscoped (applies to everyone).
+ * config: { due_ids?: int[] }
+ *
+ * Passes when the member owes nothing on their annual-dues ledger (balance
+ * zero or in credit) and, if due_ids is given, has also paid each of those
+ * one-off levies. Other levies on the Due list do not count unless named.
  */
 class DuesCurrentRule implements RuleInterface
 {
     public function passes(User $user, array $config): bool
     {
-        $duesQuery = Due::applicableTo($user);
+        $ledger = app(DuesLedger::class);
+        $ledger->sync($user);
 
-        if (! empty($config['due_ids'])) {
-            $duesQuery->whereIn('id', $config['due_ids']);
+        if ($ledger->balance($user) > 0) {
+            return false;
         }
 
-        $applicableDueIds = $duesQuery->pluck('id');
-
-        if ($applicableDueIds->isEmpty()) {
+        if (empty($config['due_ids'])) {
             return true;
         }
+
+        $applicableDueIds = Due::applicableTo($user)->whereIn('id', $config['due_ids'])->pluck('id');
 
         $paidDueIds = Payment::where('user_id', $user->id)
             ->where('payable_type', Due::class)

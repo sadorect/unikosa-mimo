@@ -4,7 +4,7 @@ namespace App\Jobs;
 
 use App\Models\User;
 use App\Notifications\DuesReminderNotification;
-use App\Models\Due;
+use App\Services\DuesLedger;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Bus\Dispatchable;
@@ -28,30 +28,33 @@ class SendDuesReminders implements ShouldQueue
 
     public const BATCH_INTERVAL = 90;
 
-    public function handle(): void
+    /**
+     * One reminder per member who owes annual dues, for their balance. Only
+     * accounts the member has actually opened (claimed, or signed up
+     * themselves): imported, unclaimed records are invited by the email
+     * journeys instead, not chased for money.
+     */
+    public function handle(DuesLedger $ledger): void
     {
-        $dues = Due::whereNull('deleted_at')->get();
+        $ledger->syncAll();
         $sent = 0;
 
-        foreach ($dues as $due) {
-            $users = User::where('status', 'approved')
-                ->whereNull('deleted_at');
+        User::where('status', 'approved')
+            ->where(fn ($q) => $q->where('account_claimed', true)->orWhere('imported', false))
+            ->whereHas('duesEntries')
+            ->withSum('duesEntries as dues_balance', 'amount')
+            ->chunkById(200, function ($users) use (&$sent) {
+                foreach ($users as $user) {
+                    if ((int) $user->dues_balance <= 0) {
+                        continue;
+                    }
+                    $wave = intdiv($sent++, self::BATCH_SIZE);
 
-            if ($due->set_id) {
-                $users->where('graduating_set_id', $due->set_id);
-            }
-            if ($due->chapter_id) {
-                $users->where('chapter_id', $due->chapter_id);
-            }
-
-            $users->each(function ($user) use ($due, &$sent) {
-                $wave = intdiv($sent++, self::BATCH_SIZE);
-
-                $user->notify(
-                    (new DuesReminderNotification($due->name, $due->amount, $due->currency))
-                        ->delay(['mail' => now()->addSeconds($wave * self::BATCH_INTERVAL)])
-                );
+                    $user->notify(
+                        (new DuesReminderNotification('Annual dues balance', (int) $user->dues_balance, 'NGN'))
+                            ->delay(['mail' => now()->addSeconds($wave * self::BATCH_INTERVAL)])
+                    );
+                }
             });
-        }
     }
 }
