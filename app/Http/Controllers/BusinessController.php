@@ -6,7 +6,6 @@ use App\Models\AlumniJob;
 use App\Models\BusinessListing;
 use App\Services\SearchLogger;
 use Illuminate\Http\Request;
-use Illuminate\Support\Str;
 use Inertia\Inertia;
 
 class BusinessController extends Controller
@@ -84,7 +83,6 @@ class BusinessController extends Controller
             'contact_phone' => 'nullable|string',
         ]);
 
-        $validated['slug'] = Str::slug($validated['name']);
         $validated['user_id'] = $request->user()->id;
         $validated['status'] = 'pending';
 

@@ -72,8 +72,8 @@ const rest = computed(() => props.posts.data.slice(1));
                                 <h3 class="font-bold text-2xl text-gray-900 dark:text-gray-100 mb-2 group-hover:text-accent-600 transition">{{ featured.title }}</h3>
                                 <p class="text-gray-600 dark:text-gray-400 mb-4 line-clamp-2">{{ featured.excerpt }}</p>
                                 <div class="flex items-center gap-3 text-sm">
-                                    <div class="w-8 h-8 rounded-full bg-accent-100 dark:bg-accent-900/30 flex items-center justify-center text-accent-600 font-bold text-xs">{{ featured.author?.name?.charAt(0) }}</div>
-                                    <span class="font-medium text-gray-700 dark:text-gray-300">{{ featured.author?.name }}</span>
+                                    <div class="w-8 h-8 rounded-full bg-accent-100 dark:bg-accent-900/30 flex items-center justify-center text-accent-600 font-bold text-xs">{{ featured.author?.name?.charAt(0) ?? '?' }}</div>
+                                    <span class="font-medium text-gray-700 dark:text-gray-300">{{ featured.author?.name ?? 'A former member' }}</span>
                                     <span class="text-gray-400">·</span>
                                     <span class="text-gray-500">{{ formatDate(featured.published_at) }}</span>
                                 </div>
@@ -98,7 +98,7 @@ const rest = computed(() => props.posts.data.slice(1));
                                     <h3 class="font-semibold text-lg text-gray-900 dark:text-gray-100 mb-1.5 group-hover:text-accent-600 transition line-clamp-2">{{ post.title }}</h3>
                                     <p class="text-sm text-gray-600 dark:text-gray-400 line-clamp-2 mb-4">{{ post.excerpt }}</p>
                                     <div class="mt-auto flex items-center gap-2 text-xs text-gray-500">
-                                        <span class="font-medium text-gray-700 dark:text-gray-300">{{ post.author?.name }}</span>
+                                        <span class="font-medium text-gray-700 dark:text-gray-300">{{ post.author?.name ?? 'A former member' }}</span>
                                         <span class="text-gray-400">·</span>
                                         <span>{{ formatDate(post.published_at) }}</span>
                                     </div>

@@ -48,7 +48,7 @@ const filter = () => {
                             <span class="px-2 py-1 text-xs bg-gray-100 dark:bg-gray-700 text-gray-600 dark:text-gray-400 rounded-full">{{ biz.category }}</span>
                         </div>
                         <p class="text-sm text-gray-600 dark:text-gray-400 line-clamp-3 mb-3">{{ textPreview(biz.description) }}</p>
-                        <div class="text-xs text-gray-500">Listed by {{ biz.owner?.name }}</div>
+                        <div class="text-xs text-gray-500">Listed by {{ biz.owner?.name ?? 'a former member' }}</div>
                         <div v-if="biz.website" class="text-xs text-accent-600 mt-1">{{ biz.website }}</div>
                     </Link>
                 </div>

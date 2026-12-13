@@ -61,10 +61,10 @@ const articleJsonLd = computed(() => ({
                         <h1 class="text-3xl sm:text-4xl font-bold text-gray-900 dark:text-gray-100 mb-5 leading-tight">{{ post.title }}</h1>
                         <div class="flex items-center gap-3 mb-8 pb-6 border-b border-gray-200 dark:border-gray-700">
                             <div class="w-11 h-11 rounded-full bg-accent-100 dark:bg-accent-900/30 flex items-center justify-center text-accent-600 font-bold">
-                                {{ post.author?.name?.charAt(0) }}
+                                {{ post.author?.name?.charAt(0) ?? '?' }}
                             </div>
                             <div>
-                                <div class="font-medium text-gray-900 dark:text-gray-100">{{ post.author?.name }}</div>
+                                <div class="font-medium text-gray-900 dark:text-gray-100">{{ post.author?.name ?? 'A former member' }}</div>
                                 <div class="text-xs text-gray-500">{{ formatDate(post.published_at) }} · {{ post.views_count || 0 }} views</div>
                             </div>
                         </div>

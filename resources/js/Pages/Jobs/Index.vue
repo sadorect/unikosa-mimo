@@ -66,7 +66,7 @@ const filter = () => {
                         </div>
                         <p class="text-gray-600 dark:text-gray-400 mt-3 line-clamp-2">{{ textPreview(job.description) }}</p>
                         <div class="mt-3 flex items-center gap-4 text-xs text-gray-400">
-                            <span>Posted by {{ job.author?.name }}</span>
+                            <span>Posted by {{ job.author?.name ?? 'a former member' }}</span>
                             <span v-if="job.salary_min || job.salary_max">
                                 {{ job.salary_currency || 'NGN' }} {{ job.salary_min ? (job.salary_min).toLocaleString() : '' }}{{ job.salary_max ? ' - ' + (job.salary_max).toLocaleString() : '' }}
                             </span>

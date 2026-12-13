@@ -43,7 +43,7 @@ class BusinessListingResource extends Resource
             ->columns([
                 Tables\Columns\TextColumn::make('name')->searchable(),
                 Tables\Columns\TextColumn::make('category'),
-                Tables\Columns\TextColumn::make('owner.name')->label('Owner'),
+                Tables\Columns\TextColumn::make('owner.name')->label('Owner')->placeholder('Deleted member'),
                 Tables\Columns\TextColumn::make('status')->badge(),
             ])
             ->actions([Tables\Actions\EditAction::make(), Tables\Actions\DeleteAction::make()]);

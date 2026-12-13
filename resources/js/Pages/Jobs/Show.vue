@@ -62,7 +62,7 @@ const submitApplication = () => {
 
                     <div class="border-t border-gray-200 dark:border-gray-700 pt-6">
                         <div class="text-sm text-gray-500 mb-4">
-                            Posted by <span class="font-medium text-gray-700 dark:text-gray-300">{{ job.author?.name }}</span>
+                            Posted by <span class="font-medium text-gray-700 dark:text-gray-300">{{ job.author?.name ?? 'a former member' }}</span>
                         </div>
 
                         <div v-if="job.contact_email" class="text-sm text-gray-500 mb-4">

@@ -30,9 +30,26 @@ class BusinessListing extends Model
         parent::boot();
         static::creating(function (BusinessListing $listing) {
             if (empty($listing->slug)) {
-                $listing->slug = Str::slug($listing->name);
+                $listing->slug = static::uniqueSlug((string) $listing->name);
             }
         });
+    }
+
+    /**
+     * The slug column is unique (deleted rows included) and the name is not, so two
+     * businesses called the same thing, or a name with no Latin letters, used to hit
+     * the constraint and 500. Links use the id, so the slug only has to be distinct.
+     */
+    public static function uniqueSlug(string $name): string
+    {
+        $base = Str::slug($name) ?: 'business';
+        $slug = $base;
+
+        for ($i = 2; static::withTrashed()->where('slug', $slug)->exists(); $i++) {
+            $slug = "{$base}-{$i}";
+        }
+
+        return $slug;
     }
 
     /**
