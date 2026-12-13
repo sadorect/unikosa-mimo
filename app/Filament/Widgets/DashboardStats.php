@@ -61,7 +61,7 @@ class DashboardStats extends StatsOverviewWidget
                 ->description($pending > 0 ? 'Review and approve' : 'All caught up')
                 ->descriptionIcon($pending > 0 ? 'heroicon-m-clock' : 'heroicon-m-check-circle')
                 ->color($pending > 0 ? 'warning' : 'success')
-                ->url($usersUrl);
+                ->url(UserResource::getUrl('index', ['tableFilters' => ['status' => ['value' => 'pending']]]));
 
             if ($imported > 0) {
                 $pct = $imported > 0 ? round($claimed / $imported * 100) : 0;

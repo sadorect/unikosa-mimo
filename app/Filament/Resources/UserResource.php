@@ -397,36 +397,16 @@ class UserResource extends Resource
         return new \Illuminate\Support\HtmlString('<table style="font-size:0.875rem">' . $rows . '</table>');
     }
 
-    /**
-     * Approve a signup, recording who did it, and tell the member.
-     */
-    protected static function approve(User $record): void
+    /** Approve a signup, recording who did it, and tell the member. */
+    public static function approve(User $record): void
     {
-        $record->update([
-            'status' => 'approved',
-            'reviewed_by_id' => Auth::id(),
-            'reviewed_at' => now(),
-        ]);
-
-        if (! $record->hasRole('member')) {
-            $record->assignRole('member');
-        }
-
-        $record->notify(new \App\Notifications\MemberApprovedNotification());
+        app(\App\Services\MemberReview::class)->approve($record, Auth::user());
     }
 
-    /**
-     * Reject a signup, recording who did it, and tell the member.
-     */
-    protected static function reject(User $record): void
+    /** Reject a signup, recording who did it, and tell the member. */
+    public static function reject(User $record): void
     {
-        $record->update([
-            'status' => 'rejected',
-            'reviewed_by_id' => Auth::id(),
-            'reviewed_at' => now(),
-        ]);
-
-        $record->notify(new \App\Notifications\MemberRejectedNotification());
+        app(\App\Services\MemberReview::class)->reject($record, Auth::user());
     }
 
     public static function getRelations(): array

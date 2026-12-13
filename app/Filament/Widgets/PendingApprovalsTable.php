@@ -4,9 +4,12 @@ namespace App\Filament\Widgets;
 
 use App\Filament\Resources\UserResource;
 use App\Filament\Widgets\Concerns\ScopedDashboardData;
+use App\Models\User;
 use Filament\Tables;
+use Filament\Notifications\Notification;
 use Filament\Tables\Table;
 use Filament\Widgets\TableWidget;
+use Illuminate\Support\Facades\Auth;
 
 class PendingApprovalsTable extends TableWidget
 {
@@ -14,7 +17,7 @@ class PendingApprovalsTable extends TableWidget
 
     protected static ?string $heading = 'Waiting for approval';
 
-    protected static ?int $sort = 5;
+    protected static ?int $sort = 1;
 
     protected int|string|array $columnSpan = 'full';
 
@@ -33,14 +36,37 @@ class PendingApprovalsTable extends TableWidget
                 Tables\Columns\TextColumn::make('chapter.name')->label('Chapter')->placeholder('—'),
                 Tables\Columns\TextColumn::make('created_at')->label('Registered')->since(),
             ])
+            ->actions([
+                Tables\Actions\Action::make('approve')
+                    ->button()
+                    ->color('success')
+                    ->visible(fn (User $record): bool => Auth::user()?->canReviewMember($record) ?? false)
+                    ->action(function (User $record): void {
+                        UserResource::approve($record);
+                        Notification::make()->title("{$record->name} approved")->success()->send();
+                    }),
+                Tables\Actions\Action::make('reject')
+                    ->button()
+                    ->outlined()
+                    ->color('danger')
+                    ->requiresConfirmation()
+                    ->modalHeading(fn (User $record): string => "Reject {$record->name}?")
+                    ->modalDescription('They will be emailed that their registration was declined.')
+                    ->modalSubmitActionLabel('Yes, reject')
+                    ->visible(fn (User $record): bool => Auth::user()?->canReviewMember($record) ?? false)
+                    ->action(function (User $record): void {
+                        UserResource::reject($record);
+                        Notification::make()->title("{$record->name} rejected")->success()->send();
+                    }),
+            ])
             ->headerActions([
                 Tables\Actions\Action::make('review')
                     ->label('Review in Members')
                     ->icon('heroicon-m-arrow-right')
-                    ->url(UserResource::getUrl('index')),
+                    ->url(UserResource::getUrl('index', ['tableFilters' => ['status' => ['value' => 'pending']]])),
             ])
-            ->paginated([5])
-            ->defaultPaginationPageOption(5)
+            ->paginated([10, 25, 50])
+            ->defaultPaginationPageOption(10)
             ->emptyStateHeading('Nothing is waiting')
             ->emptyStateDescription('New sign-ups appear here until a coordinator approves them.')
             ->emptyStateIcon('heroicon-o-check-circle');

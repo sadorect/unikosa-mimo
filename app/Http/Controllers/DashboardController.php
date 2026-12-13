@@ -6,12 +6,13 @@ use App\Models\Event;
 use App\Models\ForumPost;
 use App\Models\Set;
 use App\Models\User;
+use App\Services\MemberReview;
 use App\Support\Celebrations;
 use Inertia\Inertia;
 
 class DashboardController extends Controller
 {
-    public function index(): \Inertia\Response
+    public function index(MemberReview $review): \Inertia\Response
     {
         $upcomingEvents = Event::with('chapter')
             ->where('status', 'approved')
@@ -27,12 +28,33 @@ class DashboardController extends Controller
             ->limit(5)
             ->get(['id', 'title', 'user_id', 'created_at', 'views_count']);
 
+        // Only people who can decide a signup are sent the applicants' details.
+        $user = auth()->user();
+        $pending = null;
+
+        if ($review->isReviewer($user)) {
+            $query = $review->pendingFor($user);
+            $pending = [
+                'total' => (clone $query)->count(),
+                'members' => $query->with(['graduatingSet:id,name', 'chapter:id,name'])->limit(50)->get()
+                    ->map(fn (User $member) => [
+                        'id' => $member->id,
+                        'name' => $member->name,
+                        'email' => $member->email,
+                        'set' => $member->graduatingSet?->name,
+                        'chapter' => $member->chapter?->name,
+                        'registered' => $member->created_at?->diffForHumans(),
+                    ]),
+            ];
+        }
+
         return Inertia::render('Dashboard/Index', [
+            'review' => $pending,
             'stats' => [
                 'total_members'   => User::count(),
                 'total_sets'      => Set::count(),
                 'total_events'    => Event::count(),
-                'pending_members' => User::where('status', 'pending')->count(),
+                'pending_members' => $pending['total'] ?? User::where('status', 'pending')->count(),
             ],
             'upcomingEvents' => $upcomingEvents,
             'recentPosts'    => $recentPosts,

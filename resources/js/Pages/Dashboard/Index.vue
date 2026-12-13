@@ -1,6 +1,7 @@
 <script setup>
 import AuthLayout from '@/Layouts/AuthLayout.vue';
 import Celebrations from '@/Components/Celebrations.vue';
+import PendingMembers from '@/Components/PendingMembers.vue';
 import { Link } from '@inertiajs/vue3';
 
 defineProps({
@@ -8,6 +9,7 @@ defineProps({
     upcomingEvents: Array,
     recentPosts: Array,
     dueSummary: Object,
+    review: { type: Object, default: null },
     celebrations: { type: Array, default: () => [] },
 });
 
@@ -89,11 +91,14 @@ const formatDate = (d) => d ? new Date(d).toLocaleDateString('en-GB', { day: 'nu
                         <div class="text-3xl font-bold text-green-600">{{ stats?.total_events || 0 }}</div>
                         <div class="text-sm text-gray-500 mt-1">Total Events</div>
                     </div>
-                    <div class="bg-white dark:bg-gray-800 rounded-xl p-5 shadow-sm">
+                    <component :is="review ? 'a' : 'div'" :href="review ? '#pending-approvals' : undefined"
+                        class="block bg-white dark:bg-gray-800 rounded-xl p-5 shadow-sm">
                         <div class="text-3xl font-bold text-purple-600">{{ stats?.pending_members || 0 }}</div>
-                        <div class="text-sm text-gray-500 mt-1">Pending Approval</div>
-                    </div>
+                        <div class="text-sm text-gray-500 mt-1">Pending Approval<span v-if="review && review.total" class="text-purple-600"> · review ↓</span></div>
+                    </component>
                 </div>
+
+                <PendingMembers v-if="review" :members="review.members" :total="review.total" />
 
                 <!-- Quick links -->
                 <div class="bg-white dark:bg-gray-800 rounded-2xl shadow-sm p-6">
