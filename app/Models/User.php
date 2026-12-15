@@ -133,6 +133,16 @@ class User extends Authenticatable implements FilamentUser
 
     protected static function booted(): void
     {
+        // "Claimed" means a real person holds this account. Only imported
+        // records start without one; anyone who signs up (web, app or admin
+        // created) has joined from day one. Without this, self-signups showed
+        // as "Not joined yet" and missed the verified tick.
+        static::creating(function (User $user) {
+            if (! $user->imported) {
+                $user->account_claimed = true;
+            }
+        });
+
         // A new address deserves a fresh start: an old bounce says nothing about it.
         static::saving(function (User $user) {
             if ($user->exists && $user->isDirty('email')) {
