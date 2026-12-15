@@ -4,7 +4,7 @@ import CaptchaField from '@/Components/CaptchaField.vue';
 import { Head, Link, useForm } from '@inertiajs/vue3';
 import { ref } from 'vue';
 
-defineProps({ status: String });
+defineProps({ status: String, loginCodeEnabled: Boolean });
 
 const captcha = ref(null);
 const form = useForm({ email: '', captcha_id: '', captcha_answer: '' });
@@ -28,6 +28,10 @@ const submit = () => {
 
             <div v-if="status" class="mb-4 bg-green-50 dark:bg-green-900/30 border border-green-200 dark:border-green-800 text-green-700 dark:text-green-300 text-sm rounded-lg px-4 py-3">
                 {{ status }}
+            </div>
+
+            <div v-if="loginCodeEnabled" class="mb-5 bg-accent-50 dark:bg-gray-700/60 border border-accent-200 dark:border-gray-600 text-sm text-gray-700 dark:text-gray-200 rounded-lg px-4 py-3">
+                Just want to get in? <Link :href="route('login-code.show')" class="text-accent-600 hover:text-accent-700 font-medium">Sign in with an emailed code</Link> instead &mdash; no new password needed.
             </div>
 
             <form @submit.prevent="submit" class="space-y-5">

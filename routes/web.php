@@ -52,6 +52,17 @@ Route::get('/', function () {
     ]);
 });
 
+// Sign in with a one-time code sent by email (no password). Rules: App\Services\LoginCodes.
+Route::middleware('guest')->prefix('login/code')->name('login-code.')->group(function () {
+    Route::get('/', [\App\Http\Controllers\Auth\LoginCodeController::class, 'show'])->name('show');
+    Route::post('/', [\App\Http\Controllers\Auth\LoginCodeController::class, 'send'])
+        ->middleware(['throttle:login-code-send', \App\Http\Middleware\VerifyCaptcha::class])->name('send');
+    Route::post('/verify', [\App\Http\Controllers\Auth\LoginCodeController::class, 'verify'])
+        ->middleware('throttle:login-code-verify')->name('verify');
+    Route::post('/restart', [\App\Http\Controllers\Auth\LoginCodeController::class, 'reset'])
+        ->middleware('throttle:20,1')->name('restart');
+});
+
 Route::get('/claim-profile', [ClaimProfileController::class, 'show'])->name('claim-profile.show');
 Route::post('/claim-profile/verify', [ClaimProfileController::class, 'verifyOtp'])
     ->middleware('throttle:5,1')

@@ -13,6 +13,7 @@ class VerifyCaptcha
     /** Maps route names to the captcha "form" key used in Setting::captcha_forms. */
     protected array $routeFormMap = [
         'login.store' => 'login',
+        'login-code.send' => 'login',
         'register.store' => 'register',
         'password.email' => 'forgot_password',
         'password.update' => 'reset_password',

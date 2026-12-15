@@ -47,6 +47,7 @@ class SiteSettings extends Page implements HasForms
         'social_linkedin' => null,
         'contact_email' => null,
         'contact_whatsapp_number' => null,
+        'login_code_enabled' => 'true',
         'captcha_enabled' => 'true',
         'captcha_forms' => 'login,register,forgot_password,reset_password,contact',
         'captcha_length' => '5',
@@ -59,7 +60,7 @@ class SiteSettings extends Page implements HasForms
     ];
 
     /** Keys whose stored value is the literal string "true"/"false", edited as a Toggle. */
-    protected array $booleanKeys = ['captcha_enabled', 'captcha_case_sensitive', 'header_show_icon'];
+    protected array $booleanKeys = ['login_code_enabled', 'captcha_enabled', 'captcha_case_sensitive', 'header_show_icon'];
 
     /** Keys stored as a comma-separated string but edited as a checkbox list. */
     protected array $listKeys = ['captcha_forms'];
@@ -185,6 +186,13 @@ class SiteSettings extends Page implements HasForms
                             ->helperText('Country code + number, digits only (e.g. 2348012345678). Shown as a "Chat on WhatsApp" link on the contact page.'),
                     ])->columns(2),
 
+                Forms\Components\Section::make('Sign-in')
+                    ->schema([
+                        Forms\Components\Toggle::make('login_code_enabled')
+                            ->label('Allow signing in with an emailed code')
+                            ->helperText('Members who forget their password can ask for a one-time 6-digit code by email instead. Codes last 10 minutes, work once and only in the browser that asked; sending and guessing are rate-limited, and two-factor authentication still applies. Every code sent or used is in the Audit Log.'),
+                    ]),
+
                 Forms\Components\Section::make('Captcha')
                     ->description('A simple generated image captcha shown on public forms to deter spam and brute-force attempts.')
                     ->schema([
@@ -241,8 +249,9 @@ class SiteSettings extends Page implements HasForms
                 : (in_array($key, ['theme_mode', 'accent_color', 'font_family']) ? 'theme'
                 : (in_array($key, ['default_currency', 'exchange_rate_source', 'exchange_rate_usd', 'exchange_rate_gbp']) ? 'currency'
                 : (str_starts_with($key, 'captcha_') ? 'captcha'
+                : ($key === 'login_code_enabled' ? 'auth'
                 : (str_starts_with($key, 'contact_') ? 'contact'
-                : 'branding'))));
+                : 'branding')))));
 
             if (in_array($key, $this->booleanKeys, true)) {
                 $value = $value ? 'true' : 'false';

@@ -32,14 +32,18 @@ class FortifyServiceProvider extends ServiceProvider
         Fortify::updateUserPasswordsUsing(UpdateUserPassword::class);
         Fortify::resetUserPasswordsUsing(ResetUserPassword::class);
 
-        Fortify::loginView(fn () => Inertia::render('Auth/Login'));
+        Fortify::loginView(fn () => Inertia::render('Auth/Login', [
+            'loginCodeEnabled' => \App\Services\LoginCodes::enabled(),
+        ]));
         Fortify::registerView(fn (Request $request) => Inertia::render('Auth/Register', [
             'sets' => \App\Models\Set::orderByDesc('year')->orderBy('name')->get(['id', 'name'])->all(),
             'chapters' => \App\Models\Chapter::orderBy('name')->get(['id', 'name'])->all(),
             'preselectedSet' => $request->integer('set') ?: null,
             'inviterName' => \App\Http\Controllers\InviteController::inviterFor($request)?->name,
         ]));
-        Fortify::requestPasswordResetLinkView(fn () => Inertia::render('Auth/ForgotPassword'));
+        Fortify::requestPasswordResetLinkView(fn () => Inertia::render('Auth/ForgotPassword', [
+            'loginCodeEnabled' => \App\Services\LoginCodes::enabled(),
+        ]));
         Fortify::resetPasswordView(fn (Request $request) => Inertia::render('Auth/ResetPassword', [
             'token' => $request->route('token'),
             'email' => $request->email,
@@ -51,6 +55,17 @@ class FortifyServiceProvider extends ServiceProvider
             $throttleKey = Str::transliterate(Str::lower($request->input(Fortify::username())).'|'.$request->ip());
             return Limit::perMinute(5)->by($throttleKey);
         });
+
+        // Email sign-in codes. Named limiters, so their counts are their own and
+        // a member who is over sees a message on the form, not a bare 429 page.
+        // The per-address and per-account limits are in App\Services\LoginCodes.
+        RateLimiter::for('login-code-send', fn (Request $request) => Limit::perMinute(6)
+            ->by('login-code-send|'.$request->ip())
+            ->response(fn () => back()->withErrors(['email' => 'Too many requests. Please wait a minute and try again.'])));
+
+        RateLimiter::for('login-code-verify', fn (Request $request) => Limit::perMinute(10)
+            ->by('login-code-verify|'.$request->ip())
+            ->response(fn () => back()->withErrors(['code' => 'Too many tries. Please wait a minute and try again.'])));
 
         RateLimiter::for('two-factor', function (Request $request) {
             return Limit::perMinute(5)->by($request->session()->get('login.id'));

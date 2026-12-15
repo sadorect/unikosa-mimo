@@ -5,7 +5,7 @@ import CaptchaField from '@/Components/CaptchaField.vue';
 import { Head, Link, useForm } from '@inertiajs/vue3';
 import { ref } from 'vue';
 
-defineProps({ canResetPassword: Boolean, status: String });
+defineProps({ canResetPassword: Boolean, status: String, loginCodeEnabled: Boolean });
 
 const captcha = ref(null);
 const form = useForm({ email: '', password: '', captcha_id: '', captcha_answer: '' });
@@ -62,6 +62,17 @@ const submit = () => {
                     {{ form.processing ? 'Signing in…' : 'Sign In' }}
                 </button>
             </form>
+
+            <div v-if="loginCodeEnabled" class="mt-5">
+                <div class="flex items-center gap-3 text-xs text-gray-400 dark:text-gray-500 mb-5">
+                    <span class="flex-1 border-t border-gray-200 dark:border-gray-700"></span>or<span class="flex-1 border-t border-gray-200 dark:border-gray-700"></span>
+                </div>
+                <Link :href="route('login-code.show')"
+                    class="block w-full text-center border border-accent-500 text-accent-600 dark:text-accent-400 hover:bg-accent-50 dark:hover:bg-gray-700 font-semibold py-2.5 px-4 rounded-lg transition">
+                    Email me a sign-in code
+                </Link>
+                <p class="mt-2 text-xs text-center text-gray-500 dark:text-gray-400">No password needed. Handy if you've forgotten yours.</p>
+            </div>
 
             <div class="mt-6 space-y-2 text-center text-sm text-gray-500 dark:text-gray-400">
                 <p>
