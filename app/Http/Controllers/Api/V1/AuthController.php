@@ -99,6 +99,7 @@ class AuthController extends ApiController
             'status' => 'pending',
         ]);
 
+        $user->forceFill(['joined_via' => \App\Support\JoinRoute::APP])->save();
         $user->assignRole('member');
         $user->notify(new MemberPendingApprovalNotification());
         MembershipReviewNotifier::notify($user);

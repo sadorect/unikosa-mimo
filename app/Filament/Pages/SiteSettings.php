@@ -48,6 +48,7 @@ class SiteSettings extends Page implements HasForms
         'contact_email' => null,
         'contact_whatsapp_number' => null,
         'login_code_enabled' => 'true',
+        'admin_whatsapp_links' => 'true',
         'captcha_enabled' => 'true',
         'captcha_forms' => 'login,register,forgot_password,reset_password,contact',
         'captcha_length' => '5',
@@ -60,7 +61,7 @@ class SiteSettings extends Page implements HasForms
     ];
 
     /** Keys whose stored value is the literal string "true"/"false", edited as a Toggle. */
-    protected array $booleanKeys = ['login_code_enabled', 'captcha_enabled', 'captcha_case_sensitive', 'header_show_icon'];
+    protected array $booleanKeys = ['login_code_enabled', 'admin_whatsapp_links', 'captcha_enabled', 'captcha_case_sensitive', 'header_show_icon'];
 
     /** Keys stored as a comma-separated string but edited as a checkbox list. */
     protected array $listKeys = ['captcha_forms'];
@@ -193,6 +194,13 @@ class SiteSettings extends Page implements HasForms
                             ->helperText('Members who forget their password can ask for a one-time 6-digit code by email instead. Codes last 10 minutes, work once and only in the browser that asked; sending and guessing are rate-limited, and two-factor authentication still applies. Every code sent or used is in the Audit Log.'),
                     ]),
 
+                Forms\Components\Section::make('Members')
+                    ->schema([
+                        Forms\Components\Toggle::make('admin_whatsapp_links')
+                            ->label('WhatsApp button on member phone numbers (admin)')
+                            ->helperText('On a member\'s details page in Users, admins get a WhatsApp button beside the phone number that opens a chat with them. Local numbers (080...) are given a country code from the member\'s chapter; the page shows the number it will open. Members never see this.'),
+                    ]),
+
                 Forms\Components\Section::make('Captcha')
                     ->description('A simple generated image captcha shown on public forms to deter spam and brute-force attempts.')
                     ->schema([
@@ -250,8 +258,9 @@ class SiteSettings extends Page implements HasForms
                 : (in_array($key, ['default_currency', 'exchange_rate_source', 'exchange_rate_usd', 'exchange_rate_gbp']) ? 'currency'
                 : (str_starts_with($key, 'captcha_') ? 'captcha'
                 : ($key === 'login_code_enabled' ? 'auth'
+                : ($key === 'admin_whatsapp_links' ? 'members'
                 : (str_starts_with($key, 'contact_') ? 'contact'
-                : 'branding')))));
+                : 'branding'))))));
 
             if (in_array($key, $this->booleanKeys, true)) {
                 $value = $value ? 'true' : 'false';

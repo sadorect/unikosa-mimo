@@ -40,6 +40,7 @@ class FortifyServiceProvider extends ServiceProvider
             'chapters' => \App\Models\Chapter::orderBy('name')->get(['id', 'name'])->all(),
             'preselectedSet' => $request->integer('set') ?: null,
             'inviterName' => \App\Http\Controllers\InviteController::inviterFor($request)?->name,
+            'inviterSetId' => \App\Http\Controllers\InviteController::inviterFor($request)?->graduating_set_id,
         ]));
         Fortify::requestPasswordResetLinkView(fn () => Inertia::render('Auth/ForgotPassword', [
             'loginCodeEnabled' => \App\Services\LoginCodes::enabled(),

@@ -6,6 +6,8 @@ use App\Filament\Concerns\HasPermissionGuardedResource;
 use App\Filament\Resources\UserResource\Pages;
 use App\Models\User;
 use App\Services\Impersonation;
+use App\Support\JoinRoute;
+use App\Support\MemberWhatsApp;
 use Filament\Forms;
 use Filament\Forms\Form;
 use Filament\Resources\Resource;
@@ -95,7 +97,31 @@ class UserResource extends Resource
             Forms\Components\Section::make('Account Information')->schema([
                 Forms\Components\TextInput::make('name')->required(),
                 Forms\Components\TextInput::make('email')->email()->required(),
-                Forms\Components\TextInput::make('phone'),
+                Forms\Components\TextInput::make('phone')
+                    // Lets an admin message the member straight away (Site Settings > Members switches it off).
+                    ->suffixAction(
+                        Forms\Components\Actions\Action::make('whatsapp')
+                            ->label('WhatsApp')
+                            ->tooltip('Open a WhatsApp chat with this member')
+                            ->icon('heroicon-m-chat-bubble-left-right')
+                            ->color('success')
+                            ->url(fn (?User $record): ?string => $record ? MemberWhatsApp::link($record) : null, shouldOpenInNewTab: true)
+                            ->visible(fn (?User $record): bool => $record !== null && MemberWhatsApp::enabled() && MemberWhatsApp::link($record) !== null)
+                    )
+                    ->helperText(function (?User $record): ?string {
+                        if (! $record || ! MemberWhatsApp::enabled() || blank($record->phone)) {
+                            return null;
+                        }
+                        $number = MemberWhatsApp::number($record->phone, $record->chapter?->country);
+
+                        return $number
+                            ? 'WhatsApp opens a chat with '.MemberWhatsApp::display($number).'. It only works if they use WhatsApp on that number.'
+                            : 'This number can\'t be turned into a WhatsApp link. Add the country code (e.g. +234...).';
+                    }),
+                Forms\Components\Placeholder::make('join_route')
+                    ->label('How they joined')
+                    ->content(fn (?User $record): string => $record ? JoinRoute::describe($record) : '')
+                    ->visibleOn('edit'),
                 Forms\Components\TextInput::make('password')->password()->hiddenOn('edit'),
             ]),
             Forms\Components\Section::make('Personal Details')->schema([
@@ -134,6 +160,7 @@ class UserResource extends Resource
     public static function table(Table $table): Table
     {
         return $table
+            ->modifyQueryUsing(fn (Builder $query) => $query->with(['invitedBy.graduatingSet']))
             ->columns([
                 // Presence sits next to the name because "is this person around
                 // at all" changes how you read everything else in the row.
@@ -169,6 +196,11 @@ class UserResource extends Resource
                 Tables\Columns\IconColumn::make('imported')->boolean()->label('Imported'),
                 Tables\Columns\IconColumn::make('account_claimed')->boolean()->label('Claimed'),
                 Tables\Columns\TextColumn::make('roles.name')->label('Role')->badge(),
+                Tables\Columns\TextColumn::make('joined_via')
+                    ->label('How they joined')
+                    ->state(fn (User $record): string => JoinRoute::describe($record))
+                    ->wrap()
+                    ->toggleable(),
                 Tables\Columns\TextColumn::make('reviewedBy.name')->label('Reviewed by')->placeholder('—')->toggleable(),
                 Tables\Columns\TextColumn::make('reviewed_at')->dateTime()->label('Reviewed at')->placeholder('—')->toggleable(isToggledHiddenByDefault: true),
                 // Relative for scanning, exact on hover for anything that has to
@@ -185,6 +217,14 @@ class UserResource extends Resource
                 Tables\Filters\SelectFilter::make('status')->options(['pending' => 'Pending', 'approved' => 'Approved', 'rejected' => 'Rejected']),
                 Tables\Filters\SelectFilter::make('graduating_set_id')->relationship('graduatingSet', 'name'),
                 Tables\Filters\SelectFilter::make('chapter_id')->relationship('chapter', 'name'),
+                Tables\Filters\SelectFilter::make('joined_via')
+                    ->label('How they joined')
+                    ->options(JoinRoute::options() + ['unknown' => 'Signed up (not recorded)'])
+                    ->query(fn (Builder $query, array $data) => match ($data['value'] ?? null) {
+                        null, '' => $query,
+                        'unknown' => $query->whereNull('joined_via'),
+                        default => $query->where('joined_via', $data['value']),
+                    }),
                 Tables\Filters\TernaryFilter::make('imported')->label('Imported'),
                 Tables\Filters\TernaryFilter::make('account_claimed')->label('Claimed'),
                 Tables\Filters\TernaryFilter::make('claim_invited_at')

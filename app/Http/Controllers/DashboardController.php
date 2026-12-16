@@ -36,7 +36,7 @@ class DashboardController extends Controller
             $query = $review->pendingFor($user);
             $pending = [
                 'total' => (clone $query)->count(),
-                'members' => $query->with(['graduatingSet:id,name', 'chapter:id,name', 'invitedBy:id,name'])->limit(50)->get()
+                'members' => $query->with(['graduatingSet:id,name', 'chapter:id,name', 'invitedBy:id,name,graduating_set_id', 'invitedBy.graduatingSet:id,name'])->limit(50)->get()
                     ->map(fn (User $member) => [
                         'id' => $member->id,
                         'name' => $member->name,
@@ -45,6 +45,7 @@ class DashboardController extends Controller
                         'chapter' => $member->chapter?->name,
                         'registered' => $member->created_at?->diffForHumans(),
                         'invited_by' => $member->invitedBy?->name,
+                        'joined' => \App\Support\JoinRoute::describe($member),
                     ]),
             ];
         }

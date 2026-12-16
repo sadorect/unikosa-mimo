@@ -141,6 +141,12 @@ class User extends Authenticatable implements FilamentUser
             if (! $user->imported) {
                 $user->account_claimed = true;
             }
+
+            // How they came in (App\Support\JoinRoute). Sign-up paths set it;
+            // imports are recognised here so every import path is covered.
+            if ($user->joined_via === null && $user->imported) {
+                $user->joined_via = \App\Support\JoinRoute::IMPORT;
+            }
         });
 
         // A new address deserves a fresh start: an old bounce says nothing about it.

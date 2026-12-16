@@ -29,11 +29,18 @@ class PendingApprovalsTable extends TableWidget
     public function table(Table $table): Table
     {
         return $table
-            ->query(static::members()->where('status', 'pending')->latest('created_at'))
+            ->query(static::members()->where('status', 'pending')->with(['invitedBy.graduatingSet'])->latest('created_at'))
             ->columns([
                 Tables\Columns\TextColumn::make('name')->weight('medium'),
                 Tables\Columns\TextColumn::make('graduatingSet.name')->label('Set')->placeholder('—'),
                 Tables\Columns\TextColumn::make('chapter.name')->label('Chapter')->placeholder('—'),
+                // Self sign-up, invite (and whose), app, admin or import: helps a
+                // reviewer judge an unfamiliar name, and spot a set left at the
+                // inviter's set when it isn't theirs.
+                Tables\Columns\TextColumn::make('joined_via')
+                    ->label('How they joined')
+                    ->state(fn (User $record): string => \App\Support\JoinRoute::describe($record))
+                    ->wrap(),
                 Tables\Columns\TextColumn::make('created_at')->label('Registered')->since(),
             ])
             ->actions([

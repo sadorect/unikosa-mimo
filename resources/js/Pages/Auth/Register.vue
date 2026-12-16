@@ -3,13 +3,14 @@ import GuestLayout from '@/Layouts/GuestLayout.vue';
 import PasswordInput from '@/Components/PasswordInput.vue';
 import CaptchaField from '@/Components/CaptchaField.vue';
 import { Head, Link, useForm } from '@inertiajs/vue3';
-import { ref } from 'vue';
+import { computed, ref } from 'vue';
 
 const props = defineProps({
     sets: { type: Array, default: () => [] },
     chapters: { type: Array, default: () => [] },
     preselectedSet: { type: Number, default: null },
     inviterName: { type: String, default: null },
+    inviterSetId: { type: Number, default: null },
 });
 
 const captcha = ref(null);
@@ -23,7 +24,14 @@ const form = useForm({
     chapter_id: '',
     captcha_id: '',
     captcha_answer: '',
+    set_confirmed: false,
 });
+
+// Invite links start on the inviter's set. Keeping it must be a deliberate
+// "yes, that's my set", so classmates from other years don't land in it.
+const keepsInvitersSet = computed(() => props.inviterName && props.inviterSetId
+    && Number(form.graduating_set_id) === props.inviterSetId);
+const invitersSetName = computed(() => props.sets.find((s) => s.id === props.inviterSetId)?.name);
 
 const submit = () => {
     form.post(route('register'), {
@@ -81,6 +89,16 @@ const submit = () => {
                         <option value="" disabled>Select your graduating set</option>
                         <option v-for="set in sets" :key="set.id" :value="set.id">{{ set.name }}</option>
                     </select>
+                    <div v-if="keepsInvitersSet" class="mt-2 rounded-lg border border-amber-300 dark:border-amber-700 bg-amber-50 dark:bg-amber-900/20 px-3 py-2">
+                        <p class="text-sm text-amber-900 dark:text-amber-200">
+                            This is {{ inviterName }}'s set. Only keep {{ invitersSetName }} if you graduated in that year too; otherwise choose your own year above.
+                        </p>
+                        <label class="mt-2 flex items-start gap-2 text-sm font-medium text-gray-900 dark:text-gray-100">
+                            <input v-model="form.set_confirmed" type="checkbox" class="mt-0.5 rounded border-gray-300 text-accent-600 focus:ring-accent-500" />
+                            <span>Yes, {{ invitersSetName }} is my graduating set</span>
+                        </label>
+                        <p v-if="form.errors.set_confirmed" class="mt-1 text-xs text-red-500">{{ form.errors.set_confirmed }}</p>
+                    </div>
                     <p v-if="form.errors.graduating_set_id" class="mt-1 text-xs text-red-500">{{ form.errors.graduating_set_id }}</p>
                     <p v-else class="mt-1 text-xs text-gray-500 dark:text-gray-400">
                         Your set's coordinator reviews and approves your membership, so please pick the right year.

@@ -324,7 +324,7 @@ class MemberEmailJourneyTest extends TestCase
         $this->post('/register', [
             'name' => 'New Classmate', 'email' => 'new@example.com',
             'password' => 'Str0ng!Passw0rd#', 'password_confirmation' => 'Str0ng!Passw0rd#',
-            'graduating_set_id' => $this->set->id,
+            'graduating_set_id' => $this->set->id, 'set_confirmed' => '1',
         ]);
 
         $this->assertSame($inviter->id, User::where('email', 'new@example.com')->value('invited_by_id'));

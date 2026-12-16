@@ -35,6 +35,7 @@ class NewMemberAwaitingReviewNotification extends Notification implements Should
             ->greeting('Hello ' . $notifiable->name . ',')
             ->line($this->applicant->name . ' has signed up and is waiting to be approved.')
             ->line('Set: ' . $setName)
+            ->line('How they joined: ' . \App\Support\JoinRoute::describe($this->applicant))
             ->line('Email: ' . $this->applicant->email)
             ->action('Review this signup', url('/admin/users?tableFilters[status][value]=pending'))
             ->line('If you do not recognise this person as a member of your set, please reject the request.');
