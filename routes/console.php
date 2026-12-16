@@ -24,6 +24,7 @@ Schedule::job(new ProcessLoanLifecycle)->dailyAt('09:15')->name('loan-lifecycle'
 Schedule::job(new ExpireLoanPublications)->dailyAt('03:30')->name('loan-publication-expiry');
 Schedule::command('sanctum:prune-expired --hours=24')->daily()->at('03:45')->name('prune-api-tokens');
 Schedule::command('model:prune', ['--model' => [\App\Models\SearchLog::class, \App\Models\LoginCode::class]])->daily()->at('03:15')->name('prune-search-logs');
+Schedule::command('badges:sync')->dailyAt('00:40')->name('badges-sync');
 Schedule::command('blog:prune-orphan-images')->daily()->at('03:50')->name('prune-orphan-blog-images');
 // Annual dues: adds each new year's charge on 1 January and catches new approvals and set changes.
 Schedule::command('dues:sync')->dailyAt('00:20')->name('dues-sync');

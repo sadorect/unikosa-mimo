@@ -2,6 +2,7 @@
 import AuthLayout from '@/Layouts/AuthLayout.vue';
 import Breadcrumb from '@/Components/Breadcrumb.vue';
 import MemberStrip from '@/Components/MemberStrip.vue';
+import MemberBadges from '@/Components/MemberBadges.vue';
 import { Head } from '@inertiajs/vue3';
 import { formatDate } from '@/lib/date';
 
@@ -27,6 +28,7 @@ const props = defineProps({ member: Object, relatedMembers: { type: Array, defau
                             <div>
                                 <h1 class="text-2xl font-bold text-gray-900 dark:text-gray-100">{{ member.name }}</h1>
                                 <p v-if="member.profession" class="text-gray-500">{{ member.profession }}</p>
+                                <MemberBadges v-if="member.badges?.length" :badges="member.badges" class="mt-2" />
                             </div>
                         </div>
                         <Link v-if="$page.props.auth.user.id !== member.id" :href="route('messages.show', member.id)"

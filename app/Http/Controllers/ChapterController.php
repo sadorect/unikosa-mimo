@@ -21,7 +21,7 @@ class ChapterController extends Controller
 
         $members = $chapter->members()
             ->where('status', 'approved')
-            ->with(['graduatingSet', 'chapter', 'profilePrivacy'])
+            ->with(['graduatingSet', 'chapter', 'profilePrivacy', 'badges'])
             ->paginate(20)
             ->through(fn ($member) => $member->publicProfile());
 

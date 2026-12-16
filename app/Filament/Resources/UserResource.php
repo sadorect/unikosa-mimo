@@ -160,7 +160,8 @@ class UserResource extends Resource
     public static function table(Table $table): Table
     {
         return $table
-            ->modifyQueryUsing(fn (Builder $query) => $query->with(['invitedBy.graduatingSet']))
+            ->modifyQueryUsing(fn (Builder $query) => $query->with(['invitedBy.graduatingSet', 'badges'])
+                ->withCount(['invitees as approved_invitees_count' => fn (Builder $q) => $q->where('status', 'approved')]))
             ->columns([
                 // Presence sits next to the name because "is this person around
                 // at all" changes how you read everything else in the row.
@@ -200,6 +201,14 @@ class UserResource extends Resource
                     ->label('How they joined')
                     ->state(fn (User $record): string => JoinRoute::describe($record))
                     ->wrap()
+                    ->toggleable(),
+                // Invitees whose membership was approved: what recruiter badges count.
+                Tables\Columns\TextColumn::make('approved_invitees_count')
+                    ->label('Brought in')
+                    ->numeric()
+                    ->sortable()
+                    ->description(fn (User $record): string => collect(\App\Support\Badges::display($record->badges->pluck('badge')))
+                        ->map(fn ($b) => $b['icon'].' '.$b['name'])->implode(', '))
                     ->toggleable(),
                 Tables\Columns\TextColumn::make('reviewedBy.name')->label('Reviewed by')->placeholder('—')->toggleable(),
                 Tables\Columns\TextColumn::make('reviewed_at')->dateTime()->label('Reviewed at')->placeholder('—')->toggleable(isToggledHiddenByDefault: true),

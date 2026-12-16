@@ -64,10 +64,35 @@ class DashboardController extends Controller
             'invite'         => [
                 'url' => route('invite.join', ['code' => $user->ensureInviteCode()]),
                 'brought_in' => $user->invitees()->count(),
+                'recognition' => $this->recognition($user),
                 'set_id' => $user->graduating_set_id,
                 'set_name' => $user->graduatingSet?->name,
                 'progress' => \App\Support\EmailJourneys::setProgress($user->graduating_set_id),
             ],
         ]);
+    }
+
+    /** Badges, progress to the next one and the people this member brought in. */
+    private function recognition(User $user): array
+    {
+        $awards = app(\App\Services\BadgeAwards::class);
+        $approved = $awards->approvedInviteCount($user);
+        $next = \App\Support\Badges::nextRecruiterTier($approved);
+        $current = \App\Support\Badges::recruiterTierFor($approved);
+
+        return [
+            'approved' => $approved,
+            'badges' => $awards->displayFor($user),
+            'next' => $next ? [
+                'name' => $next['name'],
+                'icon' => $next['icon'],
+                'threshold' => $next['threshold'],
+                'needed' => $next['threshold'] - $approved,
+                'from' => $current['threshold'] ?? 0,
+            ] : null,
+            'people' => $user->invitees()->whereIn('status', ['approved', 'pending'])
+                ->latest()->limit(30)->get(['id', 'name', 'status'])
+                ->map(fn (User $p) => ['id' => $p->id, 'name' => $p->name, 'approved' => $p->status === 'approved']),
+        ];
     }
 }

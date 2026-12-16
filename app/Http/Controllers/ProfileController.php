@@ -26,7 +26,7 @@ class ProfileController extends Controller
             'chapters' => Chapter::orderBy('name')->get(['id', 'name']),
             'privacy' => $privacy->only([
                 'show_email', 'show_phone', 'show_dob',
-                'show_profession', 'show_skills', 'show_social_links', 'show_location',
+                'show_profession', 'show_skills', 'show_social_links', 'show_location', 'show_on_leaderboard',
                 'notify_email_messages', 'notify_business_inapp', 'notify_business_email', 'notify_set_messages',
                 'email_tips', 'email_digest', 'email_invite_asks', 'email_birthday',
             ]) + ['email_opt_out' => $user->email_opt_out_at !== null],
@@ -133,6 +133,7 @@ class ProfileController extends Controller
             'show_skills' => 'boolean',
             'show_social_links' => 'boolean',
             'show_location' => 'boolean',
+            'show_on_leaderboard' => 'boolean',
             'notify_email_messages' => 'boolean',
             'notify_business_inapp' => 'boolean',
             'notify_business_email' => 'boolean',

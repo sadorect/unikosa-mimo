@@ -93,6 +93,8 @@ class User extends Authenticatable implements FilamentUser
             'city' => $shared('show_location', 'city'),
             // Opted into by switching it on, so the privacy switches do not apply.
             'services' => $this->serviceListing?->isLive() ? $this->serviceListing->publicData() : null,
+            // Recognition, so shown whatever the privacy switches say.
+            'badges' => app(\App\Services\BadgeAwards::class)->displayFor($this),
         ];
 
         if (! $detailed) {
@@ -168,6 +170,15 @@ class User extends Authenticatable implements FilamentUser
                     $ledger->sync($user);
                 }
             }
+       
+            // An invitee approved: the person who brought them in may have
+            // reached a new recruiter badge.
+            $nowApproved = $user->status === 'approved'
+                && ($user->wasChanged(['status', 'invited_by_id']) || $user->wasRecentlyCreated);
+
+            if ($nowApproved && $user->invited_by_id && ($inviter = User::find($user->invited_by_id))) {
+                app(\App\Services\BadgeAwards::class)->syncRecruiter($inviter);
+            }
         });
     }
 
@@ -197,6 +208,11 @@ class User extends Authenticatable implements FilamentUser
     public function invitees(): HasMany
     {
         return $this->hasMany(User::class, 'invited_by_id');
+    }
+
+    public function badges(): HasMany
+    {
+        return $this->hasMany(MemberBadge::class);
     }
 
     /**

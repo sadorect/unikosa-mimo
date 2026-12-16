@@ -2,6 +2,7 @@
 import AuthLayout from '@/Layouts/AuthLayout.vue';
 import Celebrations from '@/Components/Celebrations.vue';
 import PendingMembers from '@/Components/PendingMembers.vue';
+import MemberBadges from '@/Components/MemberBadges.vue';
 import { Link, usePage } from '@inertiajs/vue3';
 import { computed, ref } from 'vue';
 
@@ -20,6 +21,13 @@ const shareText = computed(() => props.invite
     ? `I'm on ${usePage().props.settings?.site_name || 'UNIKOSA'}, our old students' platform. Find our set mates, events and businesses here: ${props.invite.url}`
     : '');
 const whatsappUrl = computed(() => 'https://wa.me/?text=' + encodeURIComponent(shareText.value));
+const badgePercent = computed(() => {
+    const r = props.invite?.recognition;
+    if (!r?.next) return 100;
+    const span = r.next.threshold - r.next.from;
+    return span > 0 ? Math.min(100, Math.round(((r.approved - r.next.from) / span) * 100)) : 0;
+});
+
 const setPercent = computed(() => {
     const p = props.invite?.progress;
     return p && p.total ? Math.round((p.joined / p.total) * 100) : 0;
@@ -115,9 +123,34 @@ const formatDate = (d) => d ? new Date(d).toLocaleDateString('en-GB', { day: 'nu
                                     <div class="h-2 bg-accent-500 rounded-full" :style="{ width: setPercent + '%' }"></div>
                                 </div>
                             </div>
-                            <p v-if="invite.brought_in" class="mt-3 text-sm text-accent-700 dark:text-accent-300">
-                                You have brought in {{ invite.brought_in }} {{ invite.brought_in === 1 ? 'classmate' : 'classmates' }}. Thank you.
-                            </p>
+                            <template v-if="invite.recognition?.approved || invite.recognition?.people?.length">
+                                <div class="mt-4 flex flex-wrap items-center gap-2">
+                                    <MemberBadges :badges="invite.recognition.badges" />
+                                    <p class="text-sm text-accent-700 dark:text-accent-300">
+                                        You have brought in {{ invite.recognition.approved }} {{ invite.recognition.approved === 1 ? 'classmate' : 'classmates' }}. Thank you.
+                                    </p>
+                                </div>
+                                <div v-if="invite.recognition.next" class="mt-3 max-w-md">
+                                    <div class="flex justify-between text-xs text-gray-500 mb-1">
+                                        <span>{{ invite.recognition.next.needed }} more for {{ invite.recognition.next.name }} {{ invite.recognition.next.icon }}</span>
+                                        <span>{{ invite.recognition.approved }} / {{ invite.recognition.next.threshold }}</span>
+                                    </div>
+                                    <div class="h-2 rounded-full bg-gray-100 dark:bg-gray-700 overflow-hidden">
+                                        <div class="h-2 bg-amber-400 rounded-full" :style="{ width: badgePercent + '%' }"></div>
+                                    </div>
+                                </div>
+                                <details v-if="invite.recognition.people.length" class="mt-3 text-sm">
+                                    <summary class="cursor-pointer text-gray-600 dark:text-gray-300">People you brought in</summary>
+                                    <ul class="mt-2 flex flex-wrap gap-1.5">
+                                        <li v-for="p in invite.recognition.people" :key="p.id"
+                                            class="text-xs px-2 py-1 rounded-full"
+                                            :class="p.approved ? 'bg-accent-50 dark:bg-accent-900/30 text-accent-800 dark:text-accent-200' : 'bg-gray-100 dark:bg-gray-700 text-gray-500 dark:text-gray-400'">
+                                            {{ p.name }}<span v-if="!p.approved"> · awaiting approval</span>
+                                        </li>
+                                    </ul>
+                                </details>
+                                <Link :href="route('recruiters')" class="mt-2 inline-block text-sm font-medium text-accent-600 hover:underline">See top recruiters</Link>
+                            </template>
                         </div>
                         <div class="flex flex-wrap gap-2">
                             <a :href="whatsappUrl" target="_blank" rel="noopener"

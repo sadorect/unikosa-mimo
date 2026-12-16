@@ -19,7 +19,7 @@ class PendingApprovalsDigestNotification extends Notification implements ShouldQ
     private const LISTED = 10;
 
     /** @param Collection<int, \App\Models\User> $pending newest first, already limited to this coordinator's sets */
-    public function __construct(public Collection $pending, public int $total, public ?Collection $unclaimed = null)
+    public function __construct(public Collection $pending, public int $total, public ?Collection $unclaimed = null, public ?Collection $badges = null)
     {
         $this->afterCommit();
     }
@@ -65,6 +65,17 @@ class PendingApprovalsDigestNotification extends Notification implements ShouldQ
 
             $mail->line('A message you can forward to your set\'s WhatsApp group:')
                 ->line('> If you filled in the alumni registration form, your profile on '.config('app.name').' is already waiting. Claim it in two minutes: '.route('claim-profile.show'));
+        }
+
+        // Recruiter badges members of these sets earned this week, so the
+        // coordinator can thank them.
+        if ($this->badges?->isNotEmpty()) {
+            $mail->line('**Recruiters to thank.** These members earned a badge this week for bringing classmates in:');
+
+            foreach ($this->badges->take(self::LISTED) as $award) {
+                $badge = $award->definition();
+                $mail->line('• '.$award->user->name.': '.($badge ? $badge['icon'].' '.$badge['name'] : $award->badge));
+            }
         }
 
         return $mail;

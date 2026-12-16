@@ -11,7 +11,7 @@ class MemberController extends Controller
     {
         abort_unless($user->status === 'approved', 404);
 
-        $user->load(['graduatingSet', 'chapter', 'profilePrivacy', 'serviceListing']);
+        $user->load(['graduatingSet', 'chapter', 'profilePrivacy', 'serviceListing', 'badges']);
 
         return Inertia::render('Members/Show', [
             'member' => $user->publicProfile(detailed: true),
@@ -41,7 +41,7 @@ class MemberController extends Controller
                     $query->orWhere('chapter_id', $user->chapter_id);
                 }
             })
-            ->with(['graduatingSet', 'chapter', 'profilePrivacy', 'serviceListing'])
+            ->with(['graduatingSet', 'chapter', 'profilePrivacy', 'serviceListing', 'badges'])
             ->inRandomOrder()
             ->limit(10)
             ->get()

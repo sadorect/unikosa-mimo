@@ -2,6 +2,7 @@
 import AuthLayout from '@/Layouts/AuthLayout.vue';
 import Pagination from '@/Components/Pagination.vue';
 import SearchNotice from '@/Components/SearchNotice.vue';
+import MemberBadges from '@/Components/MemberBadges.vue';
 import { Head, Link, router } from '@inertiajs/vue3';
 import { ref, watch } from 'vue';
 
@@ -118,7 +119,10 @@ const gradientFor = (id) => gradients[id % gradients.length];
                                     </span>
                                 </div>
                                 <div class="min-w-0">
-                                    <div class="font-semibold text-gray-900 dark:text-gray-100 truncate">{{ member.name }}</div>
+                                    <div class="flex items-center gap-1.5 min-w-0">
+                                        <span class="font-semibold text-gray-900 dark:text-gray-100 truncate">{{ member.name }}</span>
+                                        <MemberBadges :badges="member.badges" compact class="shrink-0" />
+                                    </div>
                                     <div class="text-sm text-gray-500 dark:text-gray-400 truncate">{{ member.profession || 'Alumni' }}</div>
                                 </div>
                             </div>

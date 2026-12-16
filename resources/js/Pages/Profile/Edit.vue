@@ -297,7 +297,7 @@ const labelClass = 'block text-sm font-medium text-gray-700 dark:text-gray-300 m
                     </form>
                 </div>
 
-                <div class="bg-white dark:bg-gray-800 rounded-lg shadow-sm p-8">
+                <div id="privacy" class="bg-white dark:bg-gray-800 rounded-lg shadow-sm p-8 scroll-mt-24">
                     <h3 class="font-semibold text-lg text-gray-900 dark:text-gray-100 mb-1">Privacy</h3>
                     <p class="text-sm text-gray-500 mb-6">Control what other members can see on your profile.</p>
 
@@ -306,6 +306,15 @@ const labelClass = 'block text-sm font-medium text-gray-700 dark:text-gray-300 m
                             <input type="checkbox" v-model="privacyForm[field.key]"
                                 class="rounded border-gray-300 dark:border-gray-600 text-accent-500 focus:ring-accent-500" />
                             <span class="text-sm text-gray-700 dark:text-gray-300">{{ field.label }}</span>
+                        </label>
+
+                        <label class="flex items-start gap-3">
+                            <input type="checkbox" v-model="privacyForm.show_on_leaderboard"
+                                class="mt-0.5 rounded border-gray-300 dark:border-gray-600 text-accent-500 focus:ring-accent-500" />
+                            <span class="text-sm text-gray-700 dark:text-gray-300">
+                                Show me on the <Link :href="route('recruiters')" class="text-accent-600 hover:underline">Top recruiters</Link> board
+                                <span class="block text-xs text-gray-400">Lists your name, set and how many classmates you brought in. Your badges show on your profile either way.</span>
+                            </span>
                         </label>
 
                         <div class="pt-3 mt-3 border-t border-gray-100 dark:border-gray-700">

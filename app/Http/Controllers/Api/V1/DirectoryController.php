@@ -17,7 +17,7 @@ class DirectoryController extends ApiController
         $search = is_string($filters['search'] ?? null) ? trim($filters['search']) : '';
 
         $query = MemberSearch::apply(
-            User::where('status', 'approved')->with('graduatingSet', 'chapter', 'profilePrivacy', 'serviceListing'),
+            User::where('status', 'approved')->with('graduatingSet', 'chapter', 'profilePrivacy', 'serviceListing', 'badges'),
             $filters,
         );
 

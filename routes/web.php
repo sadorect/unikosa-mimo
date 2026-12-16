@@ -119,6 +119,7 @@ Route::middleware(['auth'])->group(function () {
 Route::middleware(['auth', 'verified', 'approved'])->group(function () {
     Route::get('/dashboard', [DashboardController::class, 'index'])->name('dashboard');
     Route::get('/directory', [DirectoryController::class, 'index'])->name('directory');
+    Route::get('/recruiters', [\App\Http\Controllers\RecruiterController::class, 'index'])->name('recruiters');
     Route::get('/members/{user}', [MemberController::class, 'show'])->name('members.show');
     Route::post('/members/{user}/approve', [\App\Http\Controllers\MemberReviewController::class, 'approve'])->name('members.review.approve');
     Route::post('/members/{user}/reject', [\App\Http\Controllers\MemberReviewController::class, 'reject'])->name('members.review.reject');

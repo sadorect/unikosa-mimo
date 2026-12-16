@@ -45,7 +45,18 @@ class SendCoordinatorDigest implements ShouldQueue
                     return;
                 }
 
-                $coordinator->notify(new PendingApprovalsDigestNotification($pending, $pending->count(), $unclaimed));
+                // Highest new badge per member only, since tiers can arrive together.
+                $badges = \App\Models\MemberBadge::query()
+                    ->where('awarded_at', '>=', now()->subWeek())
+                    ->whereHas('user', fn ($q) => $q->whereIn('graduating_set_id', $coordinator->coordinatedSets->pluck('id')))
+                    ->with('user:id,name')
+                    ->orderByDesc('awarded_at')
+                    ->get()
+                    ->groupBy('user_id')
+                    ->map(fn ($awards) => $awards->sortByDesc(fn ($a) => $a->definition()['threshold'] ?? 0)->first())
+                    ->values();
+
+                $coordinator->notify(new PendingApprovalsDigestNotification($pending, $pending->count(), $unclaimed, $badges));
             });
     }
 }

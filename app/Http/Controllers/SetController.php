@@ -33,7 +33,7 @@ class SetController extends Controller
 
         $members = $set->members()
             ->where('status', 'approved')
-            ->with(['graduatingSet', 'chapter', 'profilePrivacy', 'serviceListing'])
+            ->with(['graduatingSet', 'chapter', 'profilePrivacy', 'serviceListing', 'badges'])
             ->orderByDesc('account_claimed')
             ->orderBy('name')
             ->paginate(24)

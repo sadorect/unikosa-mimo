@@ -3,6 +3,7 @@ import AuthLayout from '@/Layouts/AuthLayout.vue';
 import Breadcrumb from '@/Components/Breadcrumb.vue';
 import Celebrations from '@/Components/Celebrations.vue';
 import Pagination from '@/Components/Pagination.vue';
+import MemberBadges from '@/Components/MemberBadges.vue';
 import { Head, Link, router } from '@inertiajs/vue3';
 import { computed, ref } from 'vue';
 
@@ -77,7 +78,7 @@ const remind = (member) => {
                         </div>
                         <div class="min-w-0 flex-1">
                             <div class="font-medium text-sm truncate"
-                                :class="member.account_claimed === false ? 'text-gray-600 dark:text-gray-400' : 'text-gray-900 dark:text-gray-100'">{{ member.name }}</div>
+                                :class="member.account_claimed === false ? 'text-gray-600 dark:text-gray-400' : 'text-gray-900 dark:text-gray-100'">{{ member.name }} <MemberBadges :badges="member.badges" compact class="align-middle ml-0.5" /></div>
                             <div v-if="member.account_claimed === false" class="mt-0.5">
                                 <span class="inline-block text-[11px] leading-4 px-1.5 rounded bg-gray-200/70 dark:bg-gray-700 text-gray-500 dark:text-gray-400">Not joined yet</span>
                             </div>
