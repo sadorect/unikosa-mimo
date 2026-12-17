@@ -9,6 +9,7 @@
         .card { background: #1e293b; border-radius: 12px; padding: 2.5rem; max-width: 420px; width: 90%; box-shadow: 0 20px 40px rgba(0,0,0,.3); }
         h1 { font-size: 1.25rem; margin: 0 0 .5rem; }
         p { color: #94a3b8; line-height: 1.5; }
+        .note { background: #422006; color: #fde68a; border-radius: .5rem; padding: .6rem .8rem; font-size: .9rem; }
         .scopes { list-style: none; padding: 0; margin: 1rem 0; }
         .scopes li { padding: .4rem 0; border-bottom: 1px solid #334155; color: #cbd5e1; }
         .actions { display: flex; gap: .75rem; margin-top: 1.5rem; }
@@ -21,6 +22,13 @@
     <div class="card">
         <h1>{{ $client->name }} wants to access your Unikosa account</h1>
         <p>Signed in as <strong>{{ $user->name }}</strong> ({{ $user->email }})</p>
+
+        @if (method_exists($client, 'isMcpClient') && $client->isMcpClient())
+            {{-- The name above is whatever the client called itself; the return address cannot be faked. --}}
+            @php($returnHost = parse_url((string) request('redirect_uri'), PHP_URL_HOST))
+            <p class="note">If you allow this, you will be sent back to <strong>{{ $returnHost ?: 'an unknown address' }}</strong>.
+                Only continue if you started connecting Claude (or another AI assistant) to Unikosa just now.</p>
+        @endif
 
         @if (count($scopes))
             <ul class="scopes">

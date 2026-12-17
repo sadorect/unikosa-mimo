@@ -143,7 +143,9 @@ class RecruiterBadgesTest extends TestCase
             ->assertOk()
             ->assertInertia(fn ($page) => $page->where('member.badges.0.key', 'recruiter_recruiter'));
 
-        $this->actingAs($viewer)->get('/directory?search=Ada')
+        // A surname no generated name contains, so the inviter is the only match.
+        $this->inviter->update(['name' => 'Ada Xylophonist']);
+        $this->actingAs($viewer)->get('/directory?search=Xylophonist')
             ->assertOk()
             ->assertInertia(fn ($page) => $page->where('members.data.0.badges.0.name', 'Recruiter'));
     }

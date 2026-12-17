@@ -49,6 +49,7 @@ class SiteSettings extends Page implements HasForms
         'contact_whatsapp_number' => null,
         'login_code_enabled' => 'true',
         'admin_whatsapp_links' => 'true',
+        'mcp_enabled' => 'true',
         'captcha_enabled' => 'true',
         'captcha_forms' => 'login,register,forgot_password,reset_password,contact',
         'captcha_length' => '5',
@@ -61,7 +62,7 @@ class SiteSettings extends Page implements HasForms
     ];
 
     /** Keys whose stored value is the literal string "true"/"false", edited as a Toggle. */
-    protected array $booleanKeys = ['login_code_enabled', 'admin_whatsapp_links', 'captcha_enabled', 'captcha_case_sensitive', 'header_show_icon'];
+    protected array $booleanKeys = ['login_code_enabled', 'admin_whatsapp_links', 'mcp_enabled', 'captcha_enabled', 'captcha_case_sensitive', 'header_show_icon'];
 
     /** Keys stored as a comma-separated string but edited as a checkbox list. */
     protected array $listKeys = ['captcha_forms'];
@@ -201,6 +202,13 @@ class SiteSettings extends Page implements HasForms
                             ->helperText('On a member\'s details page in Users, admins get a WhatsApp button beside the phone number that opens a chat with them. Local numbers (080...) are given a country code from the member\'s chapter; the page shows the number it will open. Members never see this.'),
                     ]),
 
+                Forms\Components\Section::make('AI assistant access (MCP)')
+                    ->schema([
+                        Forms\Components\Toggle::make('mcp_enabled')
+                            ->label('Let admins and set coordinators connect Claude to the site')
+                            ->helperText('Address to add in Claude: '.url('/mcp').' . Each person signs in as themselves and approves access; the assistant can then do only what that person can do in the admin panel (read members, sets, dues, events and queues; approve or reject sign-ups). Every action is in Settings > Audit Log under "mcp". Switching this off stops all access at once.'),
+                    ]),
+
                 Forms\Components\Section::make('Captcha')
                     ->description('A simple generated image captcha shown on public forms to deter spam and brute-force attempts.')
                     ->schema([
@@ -258,7 +266,7 @@ class SiteSettings extends Page implements HasForms
                 : (in_array($key, ['default_currency', 'exchange_rate_source', 'exchange_rate_usd', 'exchange_rate_gbp']) ? 'currency'
                 : (str_starts_with($key, 'captcha_') ? 'captcha'
                 : ($key === 'login_code_enabled' ? 'auth'
-                : ($key === 'admin_whatsapp_links' ? 'members'
+                : (in_array($key, ['admin_whatsapp_links', 'mcp_enabled'], true) ? 'members'
                 : (str_starts_with($key, 'contact_') ? 'contact'
                 : 'branding'))))));
 

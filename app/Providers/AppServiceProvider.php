@@ -40,5 +40,10 @@ class AppServiceProvider extends ServiceProvider
         // SSO tokens for satellite chapter sites (e.g. Unikosana NA).
         Passport::tokensExpireIn(now()->addDays(15));
         Passport::refreshTokensExpireIn(now()->addDays(30));
+
+        // Worded for the consent screen an admin sees when connecting Claude.
+        Passport::tokensCan([
+            \App\Mcp\Support\McpAccess::SCOPE => 'Use the UNIKOSA admin tools (MCP) as you: read members, sets, dues, events and moderation queues you can already see, and approve or reject sign-ups you can already review',
+        ]);
     }
 }

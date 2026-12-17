@@ -18,6 +18,17 @@ class Client extends BaseClient
      */
     public function skipsAuthorization(Authenticatable $user, array $scopes): bool
     {
-        return $this->firstParty();
+        // MCP clients register themselves (no owner, no secret) and would
+        // otherwise count as first party. Only clients this site created and
+        // holds a secret for skip the screen, and never for MCP access.
+        return $this->firstParty()
+            && $this->confidential()
+            && ! in_array(\App\Mcp\Support\McpAccess::SCOPE, $scopes, true);
+    }
+
+    /** Registered by an MCP client rather than created here. */
+    public function isMcpClient(): bool
+    {
+        return ! $this->confidential() && in_array('authorization_code', (array) $this->grant_types, true);
     }
 }
